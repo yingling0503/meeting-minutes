@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC for crisp UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'Microsoft JhengHei', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            200: '#bcccdc',
+                            600: '#334e68',
+                            700: '#243b53',
+                            800: '#102a43',
+                            900: '#0a1929',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* UI Base Styling */
+        body {
+            font-family: 'Inter', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+
+        /* =========================================================
+           嚴格企業公文排版引擎 (Strict Corporate Document Standard)
+           - 微軟正黑體 14pt
+           - 純黑字色 (#000000)
+           - 純階層編號、無裝飾色彩、零 AI 痕跡
+        ========================================================= */
+        .corporate-paper {
+            font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", "Noto Sans TC", sans-serif !important;
+            font-size: 14pt !important;
+            line-height: 1.65 !important;
+            color: #000000 !important;
+            background-color: #ffffff !important;
+            box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+            min-height: 297mm;
+            width: 100%;
+            max-width: 210mm;
+            margin: 0 auto;
+            padding: 20mm 18mm;
+            box-sizing: border-box;
+            outline: none;
+            word-break: break-word;
+        }
+
+        @media (max-width: 640px) {
+            .corporate-paper {
+                padding: 20px 16px;
+                min-height: 500px;
+            }
+        }
+
+        .corporate-paper * {
+            font-family: "Microsoft JhengHei", "微軟正黑體", "PingFang TC", "Noto Sans TC", sans-serif !important;
+            color: #000000 !important;
+            background-color: transparent;
+        }
+
+        .corporate-paper h1 {
+            font-size: 18pt !important;
+            font-weight: 700 !important;
+            text-align: center !important;
+            margin: 0 0 16pt 0 !important;
+            letter-spacing: 2px;
+            line-height: 1.4 !important;
+        }
+
+        .corporate-paper h2 {
+            font-size: 14pt !important;
+            font-weight: 700 !important;
+            margin: 14pt 0 6pt 0 !important;
+            line-height: 1.5 !important;
+        }
+
+        .corporate-paper p {
+            font-size: 14pt !important;
+            margin: 4pt 0 8pt 0 !important;
+            text-align: justify;
+        }
+
+        .corporate-paper table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            margin: 10pt 0 16pt 0 !important;
+            font-size: 14pt !important;
+            table-layout: fixed;
+        }
+
+        .corporate-paper th,
+        .corporate-paper td {
+            border: 1px solid #000000 !important;
+            padding: 6pt 8pt !important;
+            vertical-align: top !important;
+            font-size: 14pt !important;
+            line-height: 1.5 !important;
+            word-wrap: break-word;
+        }
+
+        .corporate-paper th {
+            font-weight: 700 !important;
+            background-color: #f3f4f6 !important;
+            text-align: left !important;
+        }
+
+        /* 階層縮排樣式 */
+        .corporate-paper .level-1 { margin-left: 0; font-weight: 700; margin-top: 14pt; }
+        .corporate-paper .level-2 { margin-left: 1.2em; margin-top: 6pt; }
+        .corporate-paper .level-3 { margin-left: 2.4em; margin-top: 4pt; }
+        .corporate-paper .level-4 { margin-left: 3.6em; margin-top: 2pt; }
+
+        /* 客製化捲軸 */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* 錄音脈衝動畫 */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.92); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+            100% { transform: scale(0.92); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+        .recording-pulse {
+            animation: pulse-ring 1.5s infinite;
+        }
+
+        /* 列印 / 匯出 PDF 專用樣式：只印出純淨企業公文並支援多頁分頁 */
+        @media print {
+            body {
+                display: block !important;
+                background-color: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            header,
+            footer,
+            #panelInput,
+            #previewToolbar,
+            .no-print,
+            #historyDrawerOverlay,
+            #settingsModal,
+            #confirmModal,
+            #toastContainer {
+                display: none !important;
+            }
+            main {
+                display: block !important;
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #panelPreview {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #docPaperWrapper {
+                display: block !important;
+                background: transparent !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+            #corporateDocCanvas {
+                position: static !important;
+                width: 100% !important;
+                max-width: none !important;
+                min-height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+                background-color: #ffffff !important;
+            }
+            #corporateDocCanvas table {
+                page-break-inside: auto;
+            }
+            #corporateDocCanvas thead {
+                display: table-header-group;
+            }
+            #corporateDocCanvas tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            #corporateDocCanvas h1,
+            #corporateDocCanvas .level-1 {
+                page-break-after: avoid;
+                break-after: avoid;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 15mm;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900">
+
+    <!-- ==================== 頂部導覽列 ==================== -->
+    <header class="sticky top-0 z-30 bg-navy-900 text-white shadow-lg border-b border-navy-700">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- 品牌 Logo 與標題 -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md shrink-0 border border-white/15" aria-label="專業會議記錄產生器 Logo">
+                    <!-- 專屬公文放大鏡 SVG Logo (對應規格書圖示) -->
+                    <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="8" y1="13" x2="12" y2="13"/>
+                        <line x1="8" y1="17" x2="10" y2="17"/>
+                        <circle cx="15.5" cy="15.5" r="2.5"/>
+                        <path d="m17.5 17.5 1.8 1.8"/>
+                    </svg>
+                </div>
+                <div class="truncate">
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            v1.0 Enterprise
+                        </span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">多模態 AI 解析 · 嚴格企業公文排版 · 零 AI 痕跡</p>
+                </div>
+            </div>
+
+            <!-- 右側功能按鈕列 -->
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- 雲端狀態指示 -->
+                <div id="cloudStatusBadge" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-800 border border-navy-700 text-xs text-slate-300" title="資料庫連線狀態">
+                    <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="cloudStatusText">單機暫存模式</span>
+                </div>
+
+                <!-- 歷史紀錄按鈕 -->
+                <button id="btnOpenHistory" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-100 text-xs sm:text-sm font-medium border border-navy-600 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span class="hidden sm:inline">歷史紀錄</span>
+                    <span id="historyCountBadge" class="px-1.5 py-0.2 bg-blue-600 text-white rounded-full text-[10px] font-bold">0</span>
+                </button>
+
+                <!-- 雲端歸檔 / GAS 設定 -->
+                <button id="btnOpenSettings" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-100 text-xs sm:text-sm font-medium border border-navy-600 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span class="hidden sm:inline">雲端設定</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 行動裝置檢視切換列 -->
+    <div class="no-print lg:hidden sticky top-16 z-20 bg-white border-b border-slate-200 px-4 py-2 flex gap-2 shadow-sm">
+        <button id="mobileTabInput" type="button" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-navy-800 text-white transition-all">
+            1. 會議素材輸入
+        </button>
+        <button id="mobileTabPreview" type="button" class="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-600 transition-all">
+            2. 公文預覽與匯出
+        </button>
+    </div>
+
+    <!-- ==================== 主作業區 (雙欄響應式佈局) ==================== -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 左欄：會議基本資料與多模態素材輸入區 (5/12) -->
+        <section id="panelInput" class="lg:col-span-5 space-y-5">
+
+            <!-- 卡片 1：會議基本資訊 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center">1</span>
+                        <h2 class="font-bold text-slate-800 text-sm sm:text-base">會議基本資訊</h2>
+                    </div>
+                    <button id="btnLoadSample" type="button" class="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline px-2 py-1 rounded-lg cursor-pointer">
+                        載入顧問範例
+                    </button>
+                </div>
+
+                <div class="p-5 space-y-3.5">
+                    <div>
+                        <label for="metaTitle" class="block text-xs font-semibold text-slate-600 mb-1">會議名稱 / 主題 <span class="text-rose-500">*</span></label>
+                        <input id="metaTitle" type="text" placeholder="例如：2026 Q4 食品包材永續轉型與跨國供應鏈協調會議" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="metaDate" class="block text-xs font-semibold text-slate-600 mb-1">會議日期與時間</label>
+                            <input id="metaDate" type="text" placeholder="2026年12月09日 14:00-16:00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label for="metaLocation" class="block text-xs font-semibold text-slate-600 mb-1">地點 / 會議室</label>
+                            <input id="metaLocation" type="text" placeholder="總公司三樓會議室 / Teams 線上" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="metaChair" class="block text-xs font-semibold text-slate-600 mb-1">會議主席</label>
+                            <input id="metaChair" type="text" placeholder="例如：陳總經理" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label for="metaRecorder" class="block text-xs font-semibold text-slate-600 mb-1">記錄人員</label>
+                            <input id="metaRecorder" type="text" placeholder="例如：劉瑩鈴 顧問" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="metaAttendees" class="block text-xs font-semibold text-slate-600 mb-1">出席 / 列席人員</label>
+                        <input id="metaAttendees" type="text" placeholder="例如：品保部林協理、採購部王經理、日本合作廠山田課長" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label for="metaIndustry" class="block text-xs font-semibold text-slate-600 mb-1">產業專業術語領域</label>
+                            <select id="metaIndustry" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                                <option value="食品業與紙製品製造業（含HACCP、ISO22000、FSC紙材、包材法規、食安品管）">食品業 / 紙製品產業顧問</option>
+                                <option value="跨國製造與供應鏈管理（含SOP、交期、品保、貿易條款、ESG）">跨國專案 / 供應鏈管理</option>
+                                <option value="一般企業高階經營管理與跨部門營運會議">一般企業跨部門管理</option>
+                                <option value="科技研發與資訊系統專案開發">科技研發 / 數位轉型</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="metaLanguage" class="block text-xs font-semibold text-slate-600 mb-1">跨國翻譯與輸出語言</label>
+                            <select id="metaLanguage" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                                <option value="繁體中文（台灣企業正式公文用語；若素材含英文、日文或其他外語，請全面精準翻譯為繁體中文）">外語自動翻譯 → 純繁體中文</option>
+                                <option value="繁體中文為主，重要決議與專業術語附上英文對照（中英雙語正式商務公文）">中英雙語對照公文</option>
+                                <option value="繁體中文為主，重要決議與專業術語附上日文對照（中日雙語正式商務公文）">中日雙語對照公文</option>
+                                <option value="Formal Business English (Corporate Executive Standard)">純英文正式商務紀錄 (English)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 卡片 2：多模態素材輸入中心 (錄音/錄影/白板照片/逐字稿) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center">2</span>
+                        <h2 class="font-bold text-slate-800 text-sm sm:text-base">多模態會議素材</h2>
+                    </div>
+                    <span class="text-[11px] text-slate-500 font-medium">音檔 · 影片 · 白板照 · 逐字稿</span>
+                </div>
+
+                <div class="p-5 space-y-4">
+                    <!-- 拖曳上傳區 -->
+                    <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 rounded-2xl p-5 text-center transition-all cursor-pointer">
+                        <input id="fileInput" type="file" multiple accept="audio/*,video/*,image/*,.txt,.md,.csv,.srt,.vtt,.pdf" class="hidden">
+                        <div class="w-11 h-11 mx-auto mb-2.5 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">點擊或拖曳上傳多模態檔案</p>
+                        <p class="text-xs text-slate-500 mt-1">支援 MP3/M4A/WAV 錄音、白板/簡報照片、會議短片、PDF 或 SRT/TXT 逐字稿（單檔建議 &lt; 18MB）</p>
+                    </div>
+
+                    <!-- 即時現場錄音模組 -->
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <button id="btnToggleRecord" type="button" class="w-10 h-10 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shrink-0 transition-all shadow-sm cursor-pointer" title="開始現場錄音">
+                                <svg id="iconMic" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                                <svg id="iconStop" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                            </button>
+                            <div class="min-w-0">
+                                <p id="recordStatusText" class="text-xs sm:text-sm font-semibold text-slate-700 truncate">現場即時會議錄音</p>
+                                <p class="text-[11px] text-slate-500">錄音停止後自動加入待分析素材清單</p>
+                            </div>
+                        </div>
+                        <span id="recordTimer" class="font-mono text-sm font-bold text-slate-600 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shrink-0">00:00</span>
+                    </div>
+
+                    <!-- 已附加檔案清單 -->
+                    <div id="attachedFilesContainer" class="hidden space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-600">已載入素材 (<span id="fileCount">0</span>)</span>
+                            <button id="btnClearFiles" type="button" class="text-xs text-rose-600 hover:underline cursor-pointer">清除全部檔案</button>
+                        </div>
+                        <div id="fileList" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- 會議逐字稿 / 筆記文字框 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="rawNotes" class="text-xs font-semibold text-slate-600">逐字稿、速記草稿或補充重點</label>
+                            <span id="charCount" class="text-[11px] text-slate-400">0 字</span>
+                        </div>
+                        <textarea id="rawNotes" rows="6" placeholder="可直接貼上 Zoom/Teams 逐字稿、外語會議紀錄草稿、白板文字抄錄，或交代 AI 需特別強調的決議與追蹤事項..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-y transition"></textarea>
+                    </div>
+
+                    <!-- 嚴格公文規格保障清單 -->
+                    <div class="p-3.5 rounded-xl bg-navy-50 border border-navy-100 text-xs text-navy-800 space-y-1.5">
+                        <div class="font-bold flex items-center gap-1.5 text-navy-900">
+                            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            自動套用企業公文最高檢核標準
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 text-[11px] text-navy-700 pt-0.5">
+                            <span>• 字型：微軟正黑體 14pt</span>
+                            <span>• 字色：純黑 (#000000)</span>
+                            <span>• 編號：純中式階層編號</span>
+                            <span>• 淨化：零 AI 痕跡清洗引擎</span>
+                        </div>
+                    </div>
+
+                    <!-- 產生按鈕 -->
+                    <button id="btnGenerate" type="button" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-navy-800 via-blue-800 to-indigo-800 hover:from-navy-900 hover:to-indigo-900 text-white font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                        <svg id="btnGenerateIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        <svg id="btnGenerateSpinner" class="w-5 h-5 animate-spin hidden" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span id="btnGenerateText">啟動 AI 生成企業級會議記錄</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右欄：企業公文 WYSIWYG 預覽、編輯與匯出區 (7/12) -->
+        <section id="panelPreview" class="hidden lg:block lg:col-span-7 space-y-4">
+
+            <!-- 工具列與合規檢核條 -->
+            <div id="previewToolbar" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            微軟正黑體 14pt · 純黑
+                        </span>
+                        <span id="aiTraceBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+                            零 AI 痕跡檢核：待生成
+                        </span>
+                    </div>
+
+                    <span class="text-xs text-slate-500 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        下方公文可直接點擊微調編輯
+                    </span>
+                </div>
+
+                <!-- 匯出與歸檔操作鈕 -->
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                    <button id="btnExportWord" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        下載 Word (.doc)
+                    </button>
+
+                    <button id="btnPrintPdf" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        列印 / 存 PDF
+                    </button>
+
+                    <button id="btnCopyDoc" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-300 transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                        複製公文
+                    </button>
+
+                    <button id="btnSaveRecord" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                        儲存紀錄
+                    </button>
+
+                    <button id="btnPushGas" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold border border-indigo-200 transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                        GAS 雲端歸檔
+                    </button>
+                </div>
+            </div>
+
+            <!-- A4 擬真企業公文紙張預覽區 -->
+            <div id="docPaperWrapper" class="bg-slate-200/80 rounded-2xl p-3 sm:p-6 border border-slate-300/80 overflow-x-auto">
+                <div id="corporateDocCanvas" contenteditable="true" spellcheck="false" class="corporate-paper rounded-sm" aria-label="企業公文會議記錄編輯區">
+                    <h1>會議記錄</h1>
+                    <table>
+                        <tbody>
+                            <tr>
+                                <th style="width: 20%;">會議名稱</th>
+                                <td colspan="3">（請於左側輸入會議資訊與素材，並點擊「啟動 AI 生成企業級會議記錄」）</td>
+                            </tr>
+                            <tr>
+                                <th style="width: 20%;">會議時間</th>
+                                <td style="width: 30%;">待填寫</td>
+                                <th style="width: 20%;">會議地點</th>
+                                <td style="width: 30%;">待填寫</td>
+                            </tr>
+                            <tr>
+                                <th>會議主席</th>
+                                <td>待填寫</td>
+                                <th>記錄人員</th>
+                                <td>待填寫</td>
+                            </tr>
+                            <tr>
+                                <th>出席人員</th>
+                                <td colspan="3">待填寫</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p class="level-1">壹、會議摘要</p>
+                    <p class="level-2">本系統專為企業顧問、跨部門團隊及跨國專案設計，產出之文件皆嚴格遵循企業正式公文規範：全面採用微軟正黑體 14pt、純黑字色（#000000）及標準中式階層編號，並自動消除所有 AI 對話痕跡與非正式符號。</p>
+
+                    <p class="level-1">貳、議題討論重點</p>
+                    <p class="level-2">一、可同時上傳會議錄音檔、錄影片段、白板與簡報照片及逐字稿，系統將自動整合跨模態資訊。</p>
+                    <p class="level-2">二、若原始素材包含英語、日語或其他外語對話，系統將依據所選設定精準翻譯為台灣企業正式商務用語。</p>
+
+                    <p class="level-1">參、決議事項</p>
+                    <p class="level-2">一、生成完成後，您可直接於本公文紙張內點擊文字進行即時編修。</p>
+                    <p class="level-2">二、確認定稿後，可一鍵匯出為標準微軟正黑體 14pt 格式之 Word（.doc）檔案、列印為 PDF 或推送至 Google 雲端硬碟歸檔。</p>
+
+                    <p class="level-1">肆、行動方案與追蹤事項</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 10%;">項次</th>
+                                <th style="width: 44%;">執行項目與內容</th>
+                                <th style="width: 22%;">負責部門/人員</th>
+                                <th style="width: 24%;">預計完成日</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td>載入左側「顧問範例」或上傳實際會議素材進行測試</td>
+                                <td>記錄人員</td>
+                                <td>即時</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== 頁尾版權聲明 (嚴格依 PRD 規範) ==================== -->
+    <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
+        <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p class="font-medium text-slate-600">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
+            <p class="text-slate-400">專業會議記錄產生器 v1.0 · Serverless Single-File Enterprise Web App</p>
+        </div>
+    </footer>
+
+    <!-- ==================== 歷史紀錄側邊抽屜 ==================== -->
+    <div id="historyDrawerOverlay" class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs hidden transition-opacity">
+        <div class="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col">
+            <div class="px-5 py-4 bg-navy-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base">會議記錄歷史檔案櫃</h3>
+                    <p id="historyDrawerSub" class="text-xs text-slate-300 mt-0.5">點擊紀錄即可重新載入編輯或匯出</p>
+                </div>
+                <button id="btnCloseHistory" type="button" class="p-2 rounded-lg hover:bg-navy-800 text-slate-300 hover:text-white cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="historyList" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
+                <!-- 動態載入歷史紀錄 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 雲端歸檔 / GAS 與進階設定 Modal ==================== -->
+    <div id="settingsModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">雲端歸檔 (Google Apps Script) 與系統設定</h3>
+                <button id="btnCloseSettings" type="button" class="p-1.5 rounded-lg hover:bg-navy-800 text-slate-300 hover:text-white cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 overflow-y-auto text-sm">
+                <!-- GAS Webhook URL -->
+                <div>
+                    <label for="inputGasUrl" class="block text-xs font-bold text-slate-700 mb-1.5">Google Apps Script (GAS) 網頁應用程式 URL</label>
+                    <input id="inputGasUrl" type="url" placeholder="https://script.google.com/macros/s/xxxx/exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                    <p class="text-xs text-slate-500 mt-1.5">設定完成後，點擊「GAS 雲端歸檔」即可自動於您的 Google 雲端硬碟建立標準排版之 Google 文件或 Word 檔案。</p>
+                </div>
+
+                <!-- 選填：獨立部署用 API Key（於 Canvas 內留空即可自動使用內建金鑰） -->
+                <div>
+                    <label for="inputCustomApiKey" class="block text-xs font-bold text-slate-700 mb-1.5">自訂 Gemini API Key（選填，於預覽環境留空即可自動運作）</label>
+                    <input id="inputCustomApiKey" type="password" placeholder="留空即使用系統預設金鑰" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+
+                <!-- GAS 範本程式碼 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">快速部署：Google Apps Script 歸檔程式碼範本 (Code.gs)</span>
+                        <button id="btnCopyGasCode" type="button" class="text-xs font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">複製程式碼</button>
+                    </div>
+                    <pre id="gasTemplateCode" class="text-[11px] bg-slate-900 text-emerald-300 p-3 rounded-lg overflow-x-auto leading-relaxed">function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var title = (data.title || "企業會議記錄") + "_" + Utilities.formatDate(new Date(), "GMT+8", "yyyyMMdd_HHmm");
+    var blob = Utilities.newBlob(data.wordHtml, "application/msword", title + ".doc");
+    var file = DriveApp.createFile(blob);
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      fileUrl: file.getUrl(),
+      fileName: file.getName()
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                <button id="btnCancelSettings" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-100 cursor-pointer">取消</button>
+                <button id="btnSaveSettings" type="button" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold cursor-pointer">套用設定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 客製化確認對話框 (取代 confirm) ==================== -->
+    <div id="confirmModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">確認操作</h3>
+            <p id="confirmModalMessage" class="text-sm text-slate-600"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-100 cursor-pointer">取消</button>
+                <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold cursor-pointer">確認</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Toast 訊息通知容器 ==================== -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+    <!-- ==================== 核心前端與 AI/Firebase 應用程式邏輯 ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ============================================================
+        // 1. 全域應用程式狀態 (In-Memory State + Optional Firestore Sync)
+        // ============================================================
+        const state = {
+            attachedFiles: [],     // { id, name, mimeType, size, kind: 'inline'|'text', data }
+            records: [],           // 會議歷史紀錄陣列
+            gasWebhookUrl: "",     // Google Apps Script 歸檔 URL
+            customApiKey: "",      // 使用者選填之 API Key（留空即由執行環境自動注入）
+            isGenerating: false,
+            isRecording: false,
+            mediaRecorder: null,
+            audioChunks: [],
+            recordStartTime: 0,
+            recordTimerInterval: null,
+            firebaseReady: false,
+            db: null,
+            auth: null,
+            currentUser: null,
+            appId: typeof __app_id !== 'undefined' ? __app_id : 'enterprise-meeting-minutes',
+            unsubscribeHistory: null
+        };
+
+        // ============================================================
+        // 2. DOM 元素參照
+        // ============================================================
+        const el = {
+            metaTitle: document.getElementById('metaTitle'),
+            metaDate: document.getElementById('metaDate'),
+            metaLocation: document.getElementById('metaLocation'),
+            metaChair: document.getElementById('metaChair'),
+            metaRecorder: document.getElementById('metaRecorder'),
+            metaAttendees: document.getElementById('metaAttendees'),
+            metaIndustry: document.getElementById('metaIndustry'),
+            metaLanguage: document.getElementById('metaLanguage'),
+            rawNotes: document.getElementById('rawNotes'),
+            charCount: document.getElementById('charCount'),
+
+            dropZone: document.getElementById('dropZone'),
+            fileInput: document.getElementById('fileInput'),
+            attachedFilesContainer: document.getElementById('attachedFilesContainer'),
+            fileList: document.getElementById('fileList'),
+            fileCount: document.getElementById('fileCount'),
+            btnClearFiles: document.getElementById('btnClearFiles'),
+
+            btnToggleRecord: document.getElementById('btnToggleRecord'),
+            iconMic: document.getElementById('iconMic'),
+            iconStop: document.getElementById('iconStop'),
+            recordStatusText: document.getElementById('recordStatusText'),
+            recordTimer: document.getElementById('recordTimer'),
+
+            btnLoadSample: document.getElementById('btnLoadSample'),
+            btnGenerate: document.getElementById('btnGenerate'),
+            btnGenerateIcon: document.getElementById('btnGenerateIcon'),
+            btnGenerateSpinner: document.getElementById('btnGenerateSpinner'),
+            btnGenerateText: document.getElementById('btnGenerateText'),
+
+            corporateDocCanvas: document.getElementById('corporateDocCanvas'),
+            aiTraceBadge: document.getElementById('aiTraceBadge'),
+            btnExportWord: document.getElementById('btnExportWord'),
+            btnPrintPdf: document.getElementById('btnPrintPdf'),
+            btnCopyDoc: document.getElementById('btnCopyDoc'),
+            btnSaveRecord: document.getElementById('btnSaveRecord'),
+            btnPushGas: document.getElementById('btnPushGas'),
+
+            cloudStatusDot: document.getElementById('cloudStatusDot'),
+            cloudStatusText: document.getElementById('cloudStatusText'),
+            historyCountBadge: document.getElementById('historyCountBadge'),
+            btnOpenHistory: document.getElementById('btnOpenHistory'),
+            btnCloseHistory: document.getElementById('btnCloseHistory'),
+            historyDrawerOverlay: document.getElementById('historyDrawerOverlay'),
+            historyList: document.getElementById('historyList'),
+
+            btnOpenSettings: document.getElementById('btnOpenSettings'),
+            btnCloseSettings: document.getElementById('btnCloseSettings'),
+            btnCancelSettings: document.getElementById('btnCancelSettings'),
+            btnSaveSettings: document.getElementById('btnSaveSettings'),
+            settingsModal: document.getElementById('settingsModal'),
+            inputGasUrl: document.getElementById('inputGasUrl'),
+            inputCustomApiKey: document.getElementById('inputCustomApiKey'),
+            btnCopyGasCode: document.getElementById('btnCopyGasCode'),
+            gasTemplateCode: document.getElementById('gasTemplateCode'),
+
+            confirmModal: document.getElementById('confirmModal'),
+            confirmModalTitle: document.getElementById('confirmModalTitle'),
+            confirmModalMessage: document.getElementById('confirmModalMessage'),
+            btnConfirmCancel: document.getElementById('btnConfirmCancel'),
+            btnConfirmOk: document.getElementById('btnConfirmOk'),
+
+            mobileTabInput: document.getElementById('mobileTabInput'),
+            mobileTabPreview: document.getElementById('mobileTabPreview'),
+            panelInput: document.getElementById('panelInput'),
+            panelPreview: document.getElementById('panelPreview'),
+
+            toastContainer: document.getElementById('toastContainer')
+        };
+
+        // ============================================================
+        // 3. UI 通知與自製確認視窗（禁止使用 alert / confirm）
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const colorMap = {
+                success: 'bg-emerald-700 border-emerald-500 text-white',
+                error: 'bg-rose-700 border-rose-500 text-white',
+                warning: 'bg-amber-600 border-amber-400 text-white',
+                info: 'bg-navy-800 border-navy-600 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 translate-y-2 opacity-0 ${colorMap[type] || colorMap.info}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            el.toastContainer.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        function showConfirm(title, message) {
+            return new Promise((resolve) => {
+                el.confirmModalTitle.textContent = title;
+                el.confirmModalMessage.textContent = message;
+                el.confirmModal.classList.remove('hidden');
+
+                const cleanup = (result) => {
+                    el.confirmModal.classList.add('hidden');
+                    el.btnConfirmOk.removeEventListener('click', onOk);
+                    el.btnConfirmCancel.removeEventListener('click', onCancel);
+                    resolve(result);
+                };
+                const onOk = () => cleanup(true);
+                const onCancel = () => cleanup(false);
+
+                el.btnConfirmOk.addEventListener('click', onOk);
+                el.btnConfirmCancel.addEventListener('click', onCancel);
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 預設帶入今日日期時間
+        function initDefaultDateTime() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            el.metaDate.value = `${y}年${m}月${d}日 ${hh}:${mm}`;
+        }
+
+        // ============================================================
+        // 4. Firebase 雲端資料庫初始化 (遵循三項嚴格安全路徑與認證規範)
+        // ============================================================
+        async function initFirebaseIfAvailable() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    updateCloudBadge(false, '單次工作階段模式');
+                    renderHistoryList();
+                    return;
+                }
+                const firebaseConfig = typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+
+                const app = initializeApp(firebaseConfig);
+                state.auth = getAuth(app);
+                state.db = getFirestore(app);
+
+                // RULE 3: 先完成身分認證再進行任何 Firestore 操作
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(state.auth, __initial_auth_token);
+                    state.currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(state.auth);
+                    state.currentUser = cred.user;
+                }
+
+                if (!state.currentUser) return;
+
+                state.firebaseReady = true;
+                updateCloudBadge(true, '雲端同步已連線');
+                subscribeToCloudHistory();
+            } catch (err) {
+                console.warn('Cloud sync unavailable, using in-memory session:', err);
+                updateCloudBadge(false, '單次工作階段模式');
+                renderHistoryList();
+            }
+        }
+
+        function updateCloudBadge(connected, label) {
+            el.cloudStatusDot.className = `w-2 h-2 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`;
+            el.cloudStatusText.textContent = label;
+        }
+
+        function subscribeToCloudHistory() {
+            if (!state.firebaseReady || !state.currentUser || !state.db) return;
+
+            // RULE 1 & RULE 2: 嚴格路徑 + 單純 collection() 查詢，排序於記憶體執行
+            const colRef = collection(
+                state.db,
+                'artifacts',
+                state.appId,
+                'users',
+                state.currentUser.uid,
+                'meeting_records'
+            );
+
+            state.unsubscribeHistory = onSnapshot(
+                colRef,
+                (snapshot) => {
+                    const list = [];
+                    snapshot.forEach((docSnap) => {
+                        const data = docSnap.data();
+                        list.push({
+                            id: docSnap.id,
+                            title: data.title || '未命名會議記錄',
+                            date: data.date || '',
+                            recorder: data.recorder || '',
+                            html: data.html || '',
+                            createdAtMs: data.createdAtMs || 0
+                        });
+                    });
+                    // 於 JS 記憶體內依時間新到舊排序
+                    list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                    state.records = list;
+                    renderHistoryList();
+                },
+                (error) => {
+                    console.error('Firestore listener error:', error);
+                    showToast('讀取雲端紀錄時發生異常，已切換為本機工作階段暫存。', 'warning');
+                }
+            );
+        }
+
+        async function saveCurrentRecord() {
+            const title = el.metaTitle.value.trim() || extractTitleFromDoc() || '企業會議記錄';
+            const dateStr = el.metaDate.value.trim() || new Date().toLocaleDateString('zh-TW');
+            const recorder = el.metaRecorder.value.trim() || '未填寫';
+            const html = el.corporateDocCanvas.innerHTML;
+            const nowMs = Date.now();
+
+            if (state.firebaseReady && state.currentUser && state.db) {
+                try {
+                    const colRef = collection(
+                        state.db,
+                        'artifacts',
+                        state.appId,
+                        'users',
+                        state.currentUser.uid,
+                        'meeting_records'
+                    );
+                    await addDoc(colRef, {
+                        title,
+                        date: dateStr,
+                        recorder,
+                        html,
+                        createdAtMs: nowMs,
+                        createdAt: serverTimestamp()
+                    });
+                    showToast('會議記錄已成功儲存至雲端檔案櫃！', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('雲端寫入失敗，已暫存於本次工作階段。', 'warning');
+                    pushLocalRecord({ id: 'mem_' + nowMs, title, date: dateStr, recorder, html, createdAtMs: nowMs });
+                }
+            } else {
+                pushLocalRecord({ id: 'mem_' + nowMs, title, date: dateStr, recorder, html, createdAtMs: nowMs });
+                showToast('會議記錄已儲存至本次工作階段檔案櫃！', 'success');
+            }
+        }
+
+        function pushLocalRecord(record) {
+            state.records.unshift(record);
+            renderHistoryList();
+        }
+
+        async function deleteRecordById(id) {
+            const ok = await showConfirm('刪除會議記錄', '確定要永久刪除此筆歷史會議記錄嗎？刪除後無法復原。');
+            if (!ok) return;
+
+            if (state.firebaseReady && state.currentUser && state.db && !id.startsWith('mem_')) {
+                try {
+                    const docRef = doc(
+                        state.db,
+                        'artifacts',
+                        state.appId,
+                        'users',
+                        state.currentUser.uid,
+                        'meeting_records',
+                        id
+                    );
+                    await deleteDoc(docRef);
+                    showToast('已刪除雲端會議記錄。', 'info');
+                } catch (err) {
+                    console.error(err);
+                    showToast('刪除雲端紀錄失敗。', 'error');
+                }
+            } else {
+                state.records = state.records.filter(r => r.id !== id);
+                renderHistoryList();
+                showToast('已移除該筆紀錄。', 'info');
+            }
+        }
+
+        function renderHistoryList() {
+            el.historyCountBadge.textContent = String(state.records.length);
+            if (state.records.length === 0) {
+                el.historyList.innerHTML = `
+                    <div class="text-center py-12 px-4 text-slate-400">
+                        <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        <p class="text-sm font-medium text-slate-500">尚無已儲存的會議記錄</p>
+                        <p class="text-xs mt-1">生成會議記錄後點擊「儲存紀錄」即可歸檔備查</p>
+                    </div>`;
+                return;
+            }
+
+            el.historyList.innerHTML = '';
+            state.records.forEach((rec) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl p-4 border border-slate-200 shadow-xs hover:border-blue-400 transition group';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1 cursor-pointer load-trigger">
+                            <h4 class="font-bold text-slate-800 text-sm truncate group-hover:text-blue-700">${escapeHtml(rec.title)}</h4>
+                            <p class="text-xs text-slate-500 mt-1">${escapeHtml(rec.date)} · 記錄：${escapeHtml(rec.recorder)}</p>
+                        </div>
+                        <button type="button" class="delete-trigger p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="刪除此筆紀錄">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                `;
+                card.querySelector('.load-trigger').addEventListener('click', () => {
+                    el.corporateDocCanvas.innerHTML = rec.html;
+                    el.metaTitle.value = rec.title;
+                    el.historyDrawerOverlay.classList.add('hidden');
+                    switchMobileTab('preview');
+                    runZeroAiTraceAudit();
+                    showToast(`已載入「${rec.title}」`, 'success');
+                });
+                card.querySelector('.delete-trigger').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteRecordById(rec.id);
+                });
+                el.historyList.appendChild(card);
+            });
+        }
+
+        // ============================================================
+        // 5. 多模態檔案處理與現場即時錄音
+        // ============================================================
+        const MAX_INLINE_MB = 18;
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        async function handleIncomingFiles(fileListObj) {
+            const files = Array.from(fileListObj || []);
+            if (!files.length) return;
+
+            for (const file of files) {
+                if (file.size > MAX_INLINE_MB * 1024 * 1024) {
+                    showToast(`檔案「${file.name}」超過 ${MAX_INLINE_MB}MB，建議先壓縮音訊或擷取重點片段。`, 'warning');
+                    continue;
+                }
+
+                const ext = file.name.split('.').pop().toLowerCase();
+                const isTextFile = ['txt', 'md', 'csv', 'srt', 'vtt'].includes(ext) || file.type.startsWith('text/');
+
+                try {
+                    if (isTextFile) {
+                        const textContent = await readFileAsText(file);
+                        state.attachedFiles.push({
+                            id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                            name: file.name,
+                            mimeType: 'text/plain',
+                            size: file.size,
+                            kind: 'text',
+                            data: textContent
+                        });
+                    } else {
+                        const base64Data = await readFileAsBase64(file);
+                        let mime = file.type;
+                        if (!mime) {
+                            const fallbackMap = {
+                                mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', webm: 'audio/webm', ogg: 'audio/ogg',
+                                jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+                                mp4: 'video/mp4', pdf: 'application/pdf'
+                            };
+                            mime = fallbackMap[ext] || 'application/octet-stream';
+                        }
+                        state.attachedFiles.push({
+                            id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                            name: file.name,
+                            mimeType: mime,
+                            size: file.size,
+                            kind: 'inline',
+                            data: base64Data
+                        });
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast(`讀取檔案「${file.name}」失敗。`, 'error');
+                }
+            }
+            renderAttachedFiles();
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || ''));
+                reader.onerror = reject;
+                reader.readAsText(file, 'utf-8');
+            });
+        }
+
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const res = String(reader.result || '');
+                    const idx = res.indexOf(',');
+                    resolve(idx >= 0 ? res.slice(idx + 1) : res);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderAttachedFiles() {
+            el.fileCount.textContent = String(state.attachedFiles.length);
+            if (state.attachedFiles.length === 0) {
+                el.attachedFilesContainer.classList.add('hidden');
+                el.fileList.innerHTML = '';
+                return;
+            }
+            el.attachedFilesContainer.classList.remove('hidden');
+            el.fileList.innerHTML = '';
+
+            state.attachedFiles.forEach((f) => {
+                let badgeLabel = '檔案';
+                let badgeClass = 'bg-slate-100 text-slate-700';
+                if (f.mimeType.startsWith('audio/')) { badgeLabel = '錄音'; badgeClass = 'bg-rose-100 text-rose-700'; }
+                else if (f.mimeType.startsWith('image/')) { badgeLabel = '白板/圖檔'; badgeClass = 'bg-blue-100 text-blue-700'; }
+                else if (f.mimeType.startsWith('video/')) { badgeLabel = '錄影'; badgeClass = 'bg-purple-100 text-purple-700'; }
+                else if (f.mimeType === 'application/pdf') { badgeLabel = 'PDF'; badgeClass = 'bg-amber-100 text-amber-800'; }
+                else if (f.kind === 'text') { badgeLabel = '逐字稿'; badgeClass = 'bg-emerald-100 text-emerald-700'; }
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="px-2 py-0.5 rounded-md font-bold shrink-0 ${badgeClass}">${badgeLabel}</span>
+                        <span class="font-medium text-slate-700 truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span>
+                        <span class="text-slate-400 shrink-0">(${formatBytes(f.size)})</span>
+                    </div>
+                    <button type="button" class="remove-file p-1 text-slate-400 hover:text-rose-600 cursor-pointer shrink-0" title="移除">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                `;
+                row.querySelector('.remove-file').addEventListener('click', () => {
+                    state.attachedFiles = state.attachedFiles.filter(item => item.id !== f.id);
+                    renderAttachedFiles();
+                });
+                el.fileList.appendChild(row);
+            });
+        }
+
+        // 即時現場錄音控制
+        async function toggleLiveRecording() {
+            if (!state.isRecording) {
+                try {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        showToast('目前瀏覽器不支援麥克風錄音，請改用檔案上傳功能。', 'error');
+                        return;
+                    }
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+                    state.mediaRecorder = new MediaRecorder(stream, { mimeType });
+                    state.audioChunks = [];
+
+                    state.mediaRecorder.ondataavailable = (e) => {
+                        if (e.data && e.data.size > 0) state.audioChunks.push(e.data);
+                    };
+
+                    state.mediaRecorder.onstop = async () => {
+                        stream.getTracks().forEach(t => t.stop());
+                        const blob = new Blob(state.audioChunks, { type: mimeType });
+                        const ext = mimeType.includes('webm') ? 'webm' : 'm4a';
+                        const ts = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
+                        const file = new File([blob], `現場錄音_${ts}.${ext}`, { type: mimeType });
+                        await handleIncomingFiles([file]);
+                        showToast('現場錄音已自動加入待分析素材清單！', 'success');
+                    };
+
+                    state.mediaRecorder.start();
+                    state.isRecording = true;
+                    state.recordStartTime = Date.now();
+                    el.btnToggleRecord.classList.add('recording-pulse');
+                    el.iconMic.classList.add('hidden');
+                    el.iconStop.classList.remove('hidden');
+                    el.recordStatusText.textContent = '錄音中... 點擊紅色方塊停止並封存';
+                    el.recordStatusText.classList.add('text-rose-600');
+
+                    state.recordTimerInterval = setInterval(() => {
+                        const sec = Math.floor((Date.now() - state.recordStartTime) / 1000);
+                        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+                        const ss = String(sec % 60).padStart(2, '0');
+                        el.recordTimer.textContent = `${mm}:${ss}`;
+                    }, 500);
+                } catch (err) {
+                    console.error(err);
+                    showToast('無法取得麥克風權限，請確認瀏覽器已允許錄音。', 'error');
+                }
+            } else {
+                state.isRecording = false;
+                clearInterval(state.recordTimerInterval);
+                if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+                    state.mediaRecorder.stop();
+                }
+                el.btnToggleRecord.classList.remove('recording-pulse');
+                el.iconMic.classList.remove('hidden');
+                el.iconStop.classList.add('hidden');
+                el.recordStatusText.textContent = '現場即時會議錄音';
+                el.recordStatusText.classList.remove('text-rose-600');
+                el.recordTimer.textContent = '00:00';
+            }
+        }
+
+        // ============================================================
+        // 6. Gemini 多模態 AI 呼叫與嚴格結構化公文生成引擎
+        // ============================================================
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                    if (response.status === 429 || response.status >= 500) {
+                        if (attempt === maxRetries) return response;
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    return response;
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function generateMeetingMinutes() {
+            const rawNotes = el.rawNotes.value.trim();
+            if (!rawNotes && state.attachedFiles.length === 0) {
+                showToast('請至少上傳一項多模態素材（錄音／照片／檔案）或輸入會議文字筆記。', 'warning');
+                return;
+            }
+            if (state.isGenerating) return;
+
+            setGeneratingUi(true);
+
+            try {
+                const meta = {
+                    title: el.metaTitle.value.trim() || '企業跨部門會議記錄',
+                    date: el.metaDate.value.trim() || '依會議實際時間',
+                    location: el.metaLocation.value.trim() || '依會議通知',
+                    chair: el.metaChair.value.trim() || '待確認',
+                    recorder: el.metaRecorder.value.trim() || '待確認',
+                    attendees: el.metaAttendees.value.trim() || '依簽到表',
+                    industry: el.metaIndustry.value,
+                    language: el.metaLanguage.value
+                };
+
+                // 嚴格企業公文系統指令（零 AI 痕跡、純中式階層、多模態融合、外語精準翻譯）
+                const systemInstructionText = [
+                    "你是資深企業管理顧問與董事會等級秘書長，專精於產出極致嚴謹的企業級正式會議記錄。",
+                    `產業專業背景：${meta.industry}。請準確使用該產業專業術語與法規名稱。`,
+                    `語言與翻譯要求：${meta.language}。若素材含英文、日文、越文等外語，必須精準翻譯為自然專業之商務公文用語，不可保留翻譯腔。`,
+                    "【最高鐵律：零 AI 痕跡】",
+                    "1. 絕對禁止出現任何機器人開場白、結語或自我指稱（例如：『好的』、『這是一份為您整理的』、『根據您提供的錄音檔/照片』、『AI 摘要』、『希望對您有幫助』、『以下為會議內容』）。",
+                    "2. 絕對禁止使用任何 Markdown 語法符號（如 **、*、#、---、```）與任何 Emoji 表情符號。",
+                    "3. 內容必須忠於多模態素材（錄音對話、白板手寫文字、簡報數據、逐字稿），若有白板圖表或關鍵數字，請精確整理進議題重點。",
+                    "4. 若部分欄位資訊於素材中未提及，請以正式公文措辭標示『待確認』或『無』，切勿憑空杜撰數據或人名。",
+                    "5. 嚴格依照指定的 JSON Schema 輸出結構化資料，文字精煉、邏輯嚴密、權責明確。"
+                ].join("\n");
+
+                // 組裝多模態 Parts
+                const userParts = [];
+                let textPrompt = `請依據以下會議基本資料與所有附加之多模態素材（錄音、影片、白板照片、文件或逐字稿），整理產出正式企業公文級會議記錄：\n\n`;
+                textPrompt += `【會議基本資料】\n`;
+                textPrompt += `- 會議名稱：${meta.title}\n`;
+                textPrompt += `- 會議時間：${meta.date}\n`;
+                textPrompt += `- 會議地點：${meta.location}\n`;
+                textPrompt += `- 會議主席：${meta.chair}\n`;
+                textPrompt += `- 記錄人員：${meta.recorder}\n`;
+                textPrompt += `- 出席人員：${meta.attendees}\n\n`;
+
+                if (rawNotes) {
+                    textPrompt += `【文字逐字稿／會議筆記】\n${rawNotes}\n\n`;
+                }
+
+                // 將文字型附件併入 prompt
+                state.attachedFiles.filter(f => f.kind === 'text').forEach((tf, idx) => {
+                    textPrompt += `【附加文字檔 ${idx + 1}：${tf.name}】\n${tf.data}\n\n`;
+                });
+
+                userParts.push({ text: textPrompt });
+
+                // 將二進位多模態檔案（音訊/影像/圖片/PDF）作為 inlineData 傳入
+                state.attachedFiles.filter(f => f.kind === 'inline').forEach((mf) => {
+                    userParts.push({
+                        inlineData: {
+                            mimeType: mf.mimeType,
+                            data: mf.data
+                        }
+                    });
+                });
+
+                // 結構化 JSON Schema，確保前端渲染出 100% 符合微軟正黑體 14pt 純黑公文與階層編號
+                const responseSchema = {
+                    type: "OBJECT",
+                    properties: {
+                        documentTitle: { type: "STRING", description: "正式公文標題，例如：2026 Q4 食品包材永續轉型會議記錄" },
+                        meetingInfo: {
+                            type: "OBJECT",
+                            properties: {
+                                date: { type: "STRING" },
+                                location: { type: "STRING" },
+                                chair: { type: "STRING" },
+                                recorder: { type: "STRING" },
+                                attendees: { type: "STRING" }
+                            },
+                            required: ["date", "location", "chair", "recorder", "attendees"]
+                        },
+                        executiveSummary: {
+                            type: "ARRAY",
+                            items: { type: "STRING" },
+                            description: "壹、會議緣起與核心摘要之條列重點（每項不須自帶編號，由前端統一編號）"
+                        },
+                        agendaDiscussions: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    topicTitle: { type: "STRING", description: "議題主標題（不含編號）" },
+                                    points: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                summary: { type: "STRING", description: "討論重點或跨國/白板數據內容（不含編號）" },
+                                                subPoints: {
+                                                    type: "ARRAY",
+                                                    items: { type: "STRING" },
+                                                    description: "細部補充說明或數據細節（不含編號）"
+                                                }
+                                            },
+                                            required: ["summary"]
+                                        }
+                                    }
+                                },
+                                required: ["topicTitle", "points"]
+                            }
+                        },
+                        resolutions: {
+                            type: "ARRAY",
+                            items: { type: "STRING" },
+                            description: "參、決議事項（明確且具執行力之最終決議，不含編號）"
+                        },
+                        actionItems: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    task: { type: "STRING", description: "具體行動任務與交付成果" },
+                                    owner: { type: "STRING", description: "負責人員或部門" },
+                                    dueDate: { type: "STRING", description: "預計完成日期或里程碑" },
+                                    remarks: { type: "STRING", description: "檢核指標或備註" }
+                                },
+                                required: ["task", "owner", "dueDate"]
+                            }
+                        },
+                        nextMeetingAndOthers: {
+                            type: "ARRAY",
+                            items: { type: "STRING" },
+                            description: "伍、臨時動議與下次會議安排（若無則填入單一項『本次會議無臨時動議。』）"
+                        }
+                    },
+                    required: ["documentTitle", "meetingInfo", "executiveSummary", "agendaDiscussions", "resolutions", "actionItems", "nextMeetingAndOthers"]
+                };
+
+                const apiKey = state.customApiKey.trim() || "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{ role: "user", parts: userParts }],
+                    systemInstruction: { parts: [{ text: systemInstructionText }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: responseSchema,
+                        temperature: 0.2
+                    }
+                };
+
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errBody = await response.text().catch(() => '');
+                    throw new Error(`AI 引擎回應異常 (HTTP ${response.status}) ${errBody.slice(0, 120)}`);
+                }
+
+                const result = await response.json();
+                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJsonText) {
+                    throw new Error('AI 未回傳有效內容，請確認素材檔案格式或重新嘗試。');
+                }
+
+                const parsed = JSON.parse(rawJsonText);
+                renderCorporateDocument(parsed);
+                switchMobileTab('preview');
+                showToast('企業級正式會議記錄已完成排版與零 AI 痕跡淨化！', 'success');
+
+            } catch (err) {
+                console.error('Generation error:', err);
+                showToast(err.message || '會議記錄生成失敗，請稍後再試。', 'error');
+            } finally {
+                setGeneratingUi(false);
+            }
+        }
+
+        function setGeneratingUi(loading) {
+            state.isGenerating = loading;
+            el.btnGenerate.disabled = loading;
+            el.btnGenerateIcon.classList.toggle('hidden', loading);
+            el.btnGenerateSpinner.classList.toggle('hidden', !loading);
+            el.btnGenerateText.textContent = loading
+                ? '正在多模態解析、翻譯與套用公文排版...'
+                : '啟動 AI 生成企業級會議記錄';
+        }
+
+        // ============================================================
+        // 7. 零 AI 痕跡淨化器 & 嚴格企業公文渲染引擎
+        // ============================================================
+        const CHINESE_NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];
+
+        function toZhNum(index) {
+            return CHINESE_NUMS[index] || String(index + 1);
+        }
+
+        // 清除殘留 Markdown 符號、Emoji、冗餘前置編號與常見 AI 客套語
+        function sanitizeCorporateText(text) {
+            if (!text) return '';
+            let clean = String(text);
+            // 移除 Markdown 標記
+            clean = clean.replace(/\*\*|__|~~|`/g, '');
+            clean = clean.replace(/^#{1,6}\s*/gm, '');
+            clean = clean.replace(/^[-*•▪▫◆◇▶►]\s*/gm, '');
+            // 移除開頭重複的編號（如 "1. "、"一、"、"(一) "）避免雙重編號
+            clean = clean.replace(/^\s*(?:[一二三四五六七八九十]+、|（[一二三四五六七八九十]+）|\([一二三四五六七八九十]+\)|\d+[\.、)]\s*)/, '');
+            // 移除 Emoji 表情符號
+            clean = clean.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '');
+            // 移除常見 AI 客套開頭
+            clean = clean.replace(/^(好的[，,。！!]?|以下為您整理[：:]?|根據您提供的.*?[，,：:]|AI\s*摘要[：:]?)/gi, '');
+            return clean.trim();
+        }
+
+        function renderCorporateDocument(data) {
+            const title = sanitizeCorporateText(data.documentTitle || el.metaTitle.value || '會議記錄');
+            const info = data.meetingInfo || {};
+            const summaryList = Array.isArray(data.executiveSummary) ? data.executiveSummary : [];
+            const discussions = Array.isArray(data.agendaDiscussions) ? data.agendaDiscussions : [];
+            const resolutions = Array.isArray(data.resolutions) ? data.resolutions : [];
+            const actions = Array.isArray(data.actionItems) ? data.actionItems : [];
+            const others = Array.isArray(data.nextMeetingAndOthers) ? data.nextMeetingAndOthers : [];
+
+            let html = `<h1>${escapeHtml(title)}</h1>`;
+
+            // 會議基本資料表（純黑框線）
+            html += `
+                <table>
+                    <tbody>
+                        <tr>
+                            <th style="width: 20%;">會議時間</th>
+                            <td style="width: 30%;">${escapeHtml(sanitizeCorporateText(info.date || el.metaDate.value || '待確認'))}</td>
+                            <th style="width: 20%;">會議地點</th>
+                            <td style="width: 30%;">${escapeHtml(sanitizeCorporateText(info.location || el.metaLocation.value || '待確認'))}</td>
+                        </tr>
+                        <tr>
+                            <th>會議主席</th>
+                            <td>${escapeHtml(sanitizeCorporateText(info.chair || el.metaChair.value || '待確認'))}</td>
+                            <th>記錄人員</th>
+                            <td>${escapeHtml(sanitizeCorporateText(info.recorder || el.metaRecorder.value || '待確認'))}</td>
+                        </tr>
+                        <tr>
+                            <th>出席人員</th>
+                            <td colspan="3">${escapeHtml(sanitizeCorporateText(info.attendees || el.metaAttendees.value || '依簽到表'))}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+
+            // 壹、會議緣起與核心摘要
+            html += `<p class="level-1">壹、會議緣起與核心摘要</p>`;
+            if (summaryList.length > 0) {
+                summaryList.forEach((item, idx) => {
+                    const txt = sanitizeCorporateText(item);
+                    if (txt) html += `<p class="level-2">${toZhNum(idx)}、${escapeHtml(txt)}</p>`;
+                });
+            } else {
+                html += `<p class="level-2">一、無。</p>`;
+            }
+
+            // 貳、議題討論重點
+            html += `<p class="level-1">貳、議題討論重點</p>`;
+            if (discussions.length > 0) {
+                discussions.forEach((topic, tIdx) => {
+                    const topicTitle = sanitizeCorporateText(topic.topicTitle);
+                    html += `<p class="level-2"><strong>${toZhNum(tIdx)}、${escapeHtml(topicTitle)}</strong></p>`;
+                    const pts = Array.isArray(topic.points) ? topic.points : [];
+                    pts.forEach((pt, pIdx) => {
+                        const ptSummary = sanitizeCorporateText(pt.summary);
+                        if (ptSummary) {
+                            html += `<p class="level-3">（${toZhNum(pIdx)}）${escapeHtml(ptSummary)}</p>`;
+                        }
+                        const subs = Array.isArray(pt.subPoints) ? pt.subPoints : [];
+                        subs.forEach((sub, sIdx) => {
+                            const subClean = sanitizeCorporateText(sub);
+                            if (subClean) {
+                                html += `<p class="level-4">${sIdx + 1}. ${escapeHtml(subClean)}</p>`;
+                            }
+                        });
+                    });
+                });
+            } else {
+                html += `<p class="level-2">一、本次會議無額外討論紀錄。</p>`;
+            }
+
+            // 參、決議事項
+            html += `<p class="level-1">參、決議事項</p>`;
+            if (resolutions.length > 0) {
+                resolutions.forEach((res, idx) => {
+                    const txt = sanitizeCorporateText(res);
+                    if (txt) html += `<p class="level-2">${toZhNum(idx)}、${escapeHtml(txt)}</p>`;
+                });
+            } else {
+                html += `<p class="level-2">一、本次會議未形成書面決議事項。</p>`;
+            }
+
+            // 肆、行動方案與追蹤事項（標準純黑表格）
+            html += `<p class="level-1">肆、行動方案與追蹤事項</p>`;
+            if (actions.length > 0) {
+                html += `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 10%;">項次</th>
+                                <th style="width: 42%;">執行項目與交付內容</th>
+                                <th style="width: 20%;">負責部門／人員</th>
+                                <th style="width: 15%;">預計完成日</th>
+                                <th style="width: 13%;">備註</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                actions.forEach((act, idx) => {
+                    html += `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${escapeHtml(sanitizeCorporateText(act.task || ''))}</td>
+                            <td>${escapeHtml(sanitizeCorporateText(act.owner || '待指定'))}</td>
+                            <td>${escapeHtml(sanitizeCorporateText(act.dueDate || '待確認'))}</td>
+                            <td>${escapeHtml(sanitizeCorporateText(act.remarks || '—'))}</td>
+                        </tr>
+                    `;
+                });
+                html += `</tbody></table>`;
+            } else {
+                html += `<p class="level-2">一、本次會議無指派追蹤事項。</p>`;
+            }
+
+            // 伍、臨時動議與下次會議安排
+            html += `<p class="level-1">伍、臨時動議與下次會議安排</p>`;
+            if (others.length > 0) {
+                others.forEach((o, idx) => {
+                    const txt = sanitizeCorporateText(o);
+                    if (txt) html += `<p class="level-2">${toZhNum(idx)}、${escapeHtml(txt)}</p>`;
+                });
+            } else {
+                html += `<p class="level-2">一、本次會議無臨時動議，散會。</p>`;
+            }
+
+            el.corporateDocCanvas.innerHTML = html;
+            runZeroAiTraceAudit();
+        }
+
+        // 零 AI 痕跡合規性即時檢測
+        function runZeroAiTraceAudit() {
+            const text = el.corporateDocCanvas.innerText || '';
+            const forbiddenPatterns = [/\*\*/, /###/, /好的，這是一份/, /根據您提供的/, /希望對您有幫助/, /AI\s*整理/, /[\u{1F300}-\u{1FAFF}]/u];
+            let issueCount = 0;
+            forbiddenPatterns.forEach((regex) => {
+                if (regex.test(text)) issueCount++;
+            });
+
+            if (issueCount === 0) {
+                el.aiTraceBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200';
+                el.aiTraceBadge.textContent = '零 AI 痕跡檢核：通過 (0 處異常)';
+            } else {
+                el.aiTraceBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 text-xs font-semibold border border-amber-200';
+                el.aiTraceBadge.textContent = `零 AI 痕跡檢核：發現 ${issueCount} 處建議微調`;
+            }
+        }
+
+        function extractTitleFromDoc() {
+            const h1 = el.corporateDocCanvas.querySelector('h1');
+            return h1 ? h1.textContent.trim() : '';
+        }
+
+        // ============================================================
+        // 8. 匯出 Word (.doc)、PDF 列印、相容複製與 GAS 雲端歸檔
+        // ============================================================
+        function buildWordCompatibleHtml() {
+            const docInnerHtml = el.corporateDocCanvas.innerHTML;
+            const title = extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄';
+
+            return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(title)}</title>
+<!--[if gte mso 9]>
+<xml>
+  <w:WordDocument>
+    <w:View>Print</w:View>
+    <w:Zoom>100</w:Zoom>
+    <w:DoNotOptimizeForBrowser/>
+  </w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+  @page {
+    size: 21cm 29.7cm;
+    margin: 2cm 2cm 2cm 2cm;
+  }
+  body {
+    font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
+    font-size: 14pt;
+    line-height: 1.5;
+    color: #000000;
+  }
+  h1 {
+    font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
+    font-size: 18pt;
+    font-weight: bold;
+    text-align: center;
+    color: #000000;
+    margin-bottom: 14pt;
+  }
+  p {
+    font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
+    font-size: 14pt;
+    color: #000000;
+    margin-top: 4pt;
+    margin-bottom: 6pt;
+    line-height: 1.5;
+  }
+  p.level-1 { font-weight: bold; margin-top: 12pt; margin-left: 0; }
+  p.level-2 { margin-left: 14pt; }
+  p.level-3 { margin-left: 28pt; }
+  p.level-4 { margin-left: 42pt; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8pt;
+    margin-bottom: 12pt;
+    font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
+    font-size: 14pt;
+    color: #000000;
+  }
+  th, td {
+    border: 1pt solid #000000;
+    padding: 5pt 6pt;
+    vertical-align: top;
+    font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
+    font-size: 14pt;
+    color: #000000;
+  }
+  th {
+    font-weight: bold;
+    background-color: #f2f2f2;
+    text-align: left;
+  }
+</style>
+</head>
+<body>
+${docInnerHtml}
+</body>
+</html>`;
+        }
+
+        function exportToWord() {
+            try {
+                const wordHtml = buildWordCompatibleHtml();
+                const title = (extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄')
+                    .replace(/[\\/:*?"<>|]/g, '_');
+                const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${title}.doc`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast(`已匯出「${title}.doc」（微軟正黑體 14pt 純黑公文格式）`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('匯出 Word 檔案時發生錯誤。', 'error');
+            }
+        }
+
+        // 使用相容 iFrame 的 document.execCommand('copy') 複製公文內容
+        function copyDocumentToClipboard() {
+            try {
+                const range = document.createRange();
+                range.selectNodeContents(el.corporateDocCanvas);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                const success = document.execCommand('copy');
+                selection.removeAllRanges();
+
+                if (success) {
+                    showToast('已複製完整公文格式（可直接貼至 Word、Google Docs 或 Email）！', 'success');
+                } else {
+                    copyPlainTextFallback(el.corporateDocCanvas.innerText);
+                }
+            } catch (err) {
+                copyPlainTextFallback(el.corporateDocCanvas.innerText);
+            }
+        }
+
+        function copyPlainTextFallback(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('已複製公文純文字內容！', 'success');
+        }
+
+        // Google Apps Script (GAS) 一鍵雲端歸檔
+        async function pushToGasCloud() {
+            if (!state.gasWebhookUrl) {
+                showToast('請先於右上角「雲端設定」填入您的 Google Apps Script 網址。', 'warning');
+                el.settingsModal.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                showToast('正在推送會議記錄至 Google 雲端硬碟...', 'info');
+                const title = extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄';
+                const wordHtml = buildWordCompatibleHtml();
+
+                // GAS 跨網域常用 text/plain 避免預檢封鎖
+                const res = await fetch(state.gasWebhookUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        title,
+                        date: el.metaDate.value.trim(),
+                        recorder: el.metaRecorder.value.trim(),
+                        wordHtml
+                    })
+                });
+
+                const text = await res.text();
+                try {
+                    const data = JSON.parse(text);
+                    if (data.status === 'success') {
+                        showToast(`雲端歸檔成功！檔名：${data.fileName || title}`, 'success');
+                    } else {
+                        throw new Error(data.message || 'GAS 回傳錯誤');
+                    }
+                } catch {
+                    // 若為 no-cors 或純文字回應
+                    showToast('已傳送至 Google Apps Script 雲端歸檔端點！', 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('GAS 歸檔連線失敗，請檢查部署權限是否設為「所有人」。', 'error');
+            }
+        }
+
+        // ============================================================
+        // 9. 顧問專屬實務範例載入 (呼應規格書背景：食品業/紙製品跨國會議)
+        // ============================================================
+        function loadConsultantSample() {
+            el.metaTitle.value = '2026 年度食品級防油紙盒跨國供應鏈與食安認證協調會議';
+            el.metaDate.value = '2026年12月09日 14:00 - 15:30';
+            el.metaLocation.value = '台北總公司四樓第一會議室（同步連線東京廠區）';
+            el.metaChair.value = '林振華 副總經理';
+            el.metaRecorder.value = '劉瑩鈴 企業顧問';
+            el.metaAttendees.value = '品保部張協理、採購部陳經理、紙材研發組王組長、日本合作廠山田課長 (Yamada-san)';
+            el.metaIndustry.selectedIndex = 0;
+            el.metaLanguage.selectedIndex = 0;
+
+            el.rawNotes.value = `【跨國會議錄音速記與白板重點抄錄】
+1. 林副總開場：因應歐盟與台灣 2027 新版食品接觸包材法規，全系列外帶食品紙盒必須全面去除 PFAS（全氟／多氟烷基物質），改採水性無氟防油塗層。
+2. Yamada-san (English/Japanese summary): "Our Tokyo paper mill has completed the FSC-certified virgin pulp trial run. Water-based barrier coating passed 120°C hot oil resistance test for 45 minutes. Unit cost increases by 6.8%, MOQ is 50 tons per spec. Lead time from order to Keelung Port is 28 days."
+3. 品保部張協理：必須同步完成 SGS 食品器具容器包裝衛生標準檢驗（含溶出試驗與螢光增白劑零檢出），以及更新廠內 HACCP 與 ISO 22000 供應商評鑑文件。預計 12 月 25 日前提交檢驗報告。
+4. 採購部陳經理：關於成本上升 6.8%，希望與日本廠協商將年度合約採購量提高至 600 噸，爭取單價漲幅壓低至 4.5% 以內；由採購部於 12 月 18 日前提出議價方案給山田課長。
+5. 紙材研發組王組長（白板數據）：目前 3 款主力規格（750ml 餐盒、1000ml 湯碗、炸物防油袋）中，750ml 餐盒折線耐壓測試已達標，但 1000ml 湯碗杯緣捲邊在高溫湯品下略有滲水，需請日方調整紙基克重由 300gsm 提升至 320gsm，並於 12 月 20 日寄送 200 組打樣回台複測。
+6. 劉顧問建議：同步建立雙供應商備援機制，避免單一海外紙廠船期延誤影響春節旺季食品客戶出貨，並將驗證進度納入每雙週三跨部門追蹤會議。
+7. 下次會議時間訂於 2026 年 12 月 23 日下午 14:00 召開，檢視 SGS 初檢數據與 320gsm 樣品測試結果。`;
+
+            updateCharCount();
+            showToast('已載入「食品業與紙製品跨國會議」顧問實務範例，請點擊生成按鈕體驗！', 'info');
+        }
+
+        function updateCharCount() {
+            el.charCount.textContent = `${el.rawNotes.value.length.toLocaleString()} 字`;
+        }
+
+        // ============================================================
+        // 10. 行動裝置分頁切換與事件綁定
+        // ============================================================
+        function switchMobileTab(tab) {
+            if (window.innerWidth >= 1024) return;
+            if (tab === 'input') {
+                el.panelInput.classList.remove('hidden');
+                el.panelPreview.classList.add('hidden');
+                el.mobileTabInput.className = 'flex-1 py-2.5 rounded-xl text-sm font-semibold bg-navy-800 text-white transition-all';
+                el.mobileTabPreview.className = 'flex-1 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-600 transition-all';
+            } else {
+                el.panelInput.classList.add('hidden');
+                el.panelPreview.classList.remove('hidden');
+                el.mobileTabPreview.className = 'flex-1 py-2.5 rounded-xl text-sm font-semibold bg-navy-800 text-white transition-all';
+                el.mobileTabInput.className = 'flex-1 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 text-slate-600 transition-all';
+            }
+        }
+
+        function bindEvents() {
+            // 檔案上傳與拖曳
+            el.dropZone.addEventListener('click', () => el.fileInput.click());
+            el.fileInput.addEventListener('change', (e) => {
+                handleIncomingFiles(e.target.files);
+                e.target.value = '';
+            });
+            el.dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                el.dropZone.classList.add('border-blue-500', 'bg-blue-50/70');
+            });
+            el.dropZone.addEventListener('dragleave', () => {
+                el.dropZone.classList.remove('border-blue-500', 'bg-blue-50/70');
+            });
+            el.dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                el.dropZone.classList.remove('border-blue-500', 'bg-blue-50/70');
+                handleIncomingFiles(e.dataTransfer.files);
+            });
+            el.btnClearFiles.addEventListener('click', () => {
+                state.attachedFiles = [];
+                renderAttachedFiles();
+            });
+
+            // 錄音與文字統計
+            el.btnToggleRecord.addEventListener('click', toggleLiveRecording);
+            el.rawNotes.addEventListener('input', updateCharCount);
+
+            // 範例與生成
+            el.btnLoadSample.addEventListener('click', loadConsultantSample);
+            el.btnGenerate.addEventListener('click', generateMeetingMinutes);
+
+            // 公文即時編輯時重新執行零 AI 痕跡檢核
+            el.corporateDocCanvas.addEventListener('input', runZeroAiTraceAudit);
+
+            // 匯出與操作按鈕
+            el.btnExportWord.addEventListener('click', exportToWord);
+            el.btnPrintPdf.addEventListener('click', () => window.print());
+            el.btnCopyDoc.addEventListener('click', copyDocumentToClipboard);
+            el.btnSaveRecord.addEventListener('click', saveCurrentRecord);
+            el.btnPushGas.addEventListener('click', pushToGasCloud);
+
+            // 歷史紀錄抽屜
+            el.btnOpenHistory.addEventListener('click', () => el.historyDrawerOverlay.classList.remove('hidden'));
+            el.btnCloseHistory.addEventListener('click', () => el.historyDrawerOverlay.classList.add('hidden'));
+            el.historyDrawerOverlay.addEventListener('click', (e) => {
+                if (e.target === el.historyDrawerOverlay) el.historyDrawerOverlay.classList.add('hidden');
+            });
+
+            // 設定 Modal
+            el.btnOpenSettings.addEventListener('click', () => {
+                el.inputGasUrl.value = state.gasWebhookUrl;
+                el.inputCustomApiKey.value = state.customApiKey;
+                el.settingsModal.classList.remove('hidden');
+            });
+            const closeSettings = () => el.settingsModal.classList.add('hidden');
+            el.btnCloseSettings.addEventListener('click', closeSettings);
+            el.btnCancelSettings.addEventListener('click', closeSettings);
+            el.btnSaveSettings.addEventListener('click', () => {
+                state.gasWebhookUrl = el.inputGasUrl.value.trim();
+                state.customApiKey = el.inputCustomApiKey.value.trim();
+                closeSettings();
+                showToast('雲端歸檔與系統設定已套用！', 'success');
+            });
+            el.btnCopyGasCode.addEventListener('click', () => {
+                copyPlainTextFallback(el.gasTemplateCode.textContent);
+            });
+
+            // 行動裝置分頁切換
+            el.mobileTabInput.addEventListener('click', () => switchMobileTab('input'));
+            el.mobileTabPreview.addEventListener('click', () => switchMobileTab('preview'));
+            window.addEventListener('resize', () => {
+                if (window.innerWidth >= 1024) {
+                    el.panelInput.classList.remove('hidden');
+                    el.panelPreview.classList.remove('hidden');
+                }
+            });
+        }
+
+        // 啟動應用程式
+        initDefaultDateTime();
+        bindEvents();
+        initFirebaseIfAvailable();
+    </script>
+</body>
+</html>
