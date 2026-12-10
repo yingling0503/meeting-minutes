@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v3.1</title>
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v3.1.1</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Identity Services (OAuth 2.0 for Google Drive API) -->
@@ -243,7 +243,7 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v3.1 行動PDF直出與分享版
+                            v3.1.1 PDF排版修正版
                         </span>
                     </div>
                     <p class="text-[11px] sm:text-xs text-slate-300 truncate">手機直出 PDF/Word · LINE 一鍵傳送 · 名片廠房合照整理</p>
@@ -616,7 +616,7 @@
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="font-medium text-slate-600">© 2026 YLStudio (劉瑩鈴). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v3.1 · Mobile PDF &amp; Instant Share</p>
+            <p class="text-slate-400">專業會議記錄產生器 v3.1.1 · Mobile PDF &amp; Instant Share</p>
         </div>
     </footer>
 
@@ -2942,22 +2942,36 @@
             try {
                 const title = sanitizeFileName(extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄');
                 const fileName = title + '.pdf';
+                // A4 扣除左右 10mm 邊界後可用寬度約 718px，鎖定 680px 確保表格右側絕不超框被裁切
+                const pdfRenderWidth = 680;
 
                 offscreenHost = document.createElement('div');
                 offscreenHost.style.position = 'fixed';
                 offscreenHost.style.left = '-9999px';
                 offscreenHost.style.top = '0';
-                offscreenHost.style.width = '760px';
+                offscreenHost.style.width = pdfRenderWidth + 'px';
                 offscreenHost.style.background = '#ffffff';
-                offscreenHost.style.padding = '16px 20px';
+                offscreenHost.style.padding = '0';
+                offscreenHost.style.margin = '0';
                 offscreenHost.style.boxSizing = 'border-box';
+
+                const pdfStyle = document.createElement('style');
+                pdfStyle.textContent =
+                    '.pdf-export-root { width: 680px !important; max-width: 680px !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box !important; background: #ffffff !important; color: #000000 !important; }' +
+                    '.pdf-export-root h1 { font-size: 16pt !important; margin: 0 0 12pt 0 !important; }' +
+                    '.pdf-export-root p { font-size: 12.5pt !important; line-height: 1.6 !important; }' +
+                    '.pdf-export-root table { width: 100% !important; max-width: 680px !important; table-layout: fixed !important; border-collapse: collapse !important; margin: 8pt 0 14pt 0 !important; }' +
+                    '.pdf-export-root th, .pdf-export-root td { font-size: 11.5pt !important; line-height: 1.45 !important; padding: 5px 6px !important; border: 1px solid #000000 !important; word-break: break-word !important; overflow-wrap: anywhere !important; box-sizing: border-box !important; }' +
+                    '.pdf-export-root img { max-width: 100% !important; height: auto !important; }';
+                offscreenHost.appendChild(pdfStyle);
 
                 const clone = el.corporateDocCanvas.cloneNode(true);
                 clone.removeAttribute('id');
                 clone.removeAttribute('contenteditable');
+                clone.classList.add('pdf-export-root');
                 clone.style.boxShadow = 'none';
-                clone.style.maxWidth = 'none';
-                clone.style.width = '100%';
+                clone.style.maxWidth = pdfRenderWidth + 'px';
+                clone.style.width = pdfRenderWidth + 'px';
                 clone.style.minHeight = 'auto';
                 clone.style.margin = '0';
                 clone.style.padding = '0';
@@ -2969,7 +2983,7 @@
                 document.body.appendChild(offscreenHost);
 
                 const opt = {
-                    margin: [12, 12, 12, 12],
+                    margin: [12, 10, 12, 10],
                     filename: fileName,
                     image: { type: 'jpeg', quality: 0.94 },
                     html2canvas: {
@@ -2977,7 +2991,10 @@
                         useCORS: true,
                         logging: false,
                         backgroundColor: '#ffffff',
-                        windowWidth: 800
+                        width: pdfRenderWidth,
+                        windowWidth: pdfRenderWidth,
+                        scrollX: 0,
+                        scrollY: 0
                     },
                     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
                     pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'h1', '.level-1', 'img'] }
