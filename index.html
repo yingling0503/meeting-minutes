@@ -225,7 +225,7 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v2.9.1 完整修復版
+                            v2.9.2 暫停續錄版
                         </span>
                     </div>
                     <p class="text-[11px] sm:text-xs text-slate-300 truncate">一鍵穩定收音 · 免費無限時長分段 · 嚴格企業公文</p>
@@ -371,14 +371,18 @@
                     <!-- 方案 B：極簡一鍵錄音 -->
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-3 min-w-0">
+                            <div class="flex items-center gap-2.5 min-w-0">
                                 <button id="btnToggleRecord" type="button" class="w-11 h-11 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shrink-0 transition-all shadow-sm cursor-pointer" title="開始或停止即時錄音">
                                     <svg id="iconMic" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
                                     <svg id="iconStop" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
                                 </button>
+                                <button id="btnPauseRecord" type="button" class="hidden w-10 h-10 rounded-full bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center shrink-0 transition-all shadow-sm cursor-pointer" title="暫停或繼續錄音（不斷開系統音訊分享）">
+                                    <svg id="iconPause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                                    <svg id="iconResume" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"/></svg>
+                                </button>
                                 <div class="min-w-0">
                                     <p id="recordStatusText" class="text-xs sm:text-sm font-semibold text-slate-800 truncate">方案 B：一鍵開始現場即時錄音</p>
-                                    <p class="text-[11px] text-slate-500">每 20 分鐘自動切片備份 · 關閉回音消除清晰收音</p>
+                                    <p class="text-[11px] text-slate-500">下課可按「暫停」不斷線 · 每 20 分鐘自動切片備份</p>
                                 </div>
                             </div>
                             <span id="recordTimer" class="font-mono text-sm font-bold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shrink-0">00:00</span>
@@ -699,6 +703,8 @@
             customModelName: "",
             googleClientId: "",
             driveRootFolderName: "AI會議錄音與歸檔",
+            preferredMicId: "",
+            includeSystemAudio: false,
 
             driveAccessToken: "",
             driveTokenExpiresAt: 0,
@@ -711,6 +717,7 @@
             isGenerating: false,
 
             isRecording: false,
+            isPaused: false,
             isSwitchingSegment: false,
             activeStream: null,
             rawStreamsToStop: [],
@@ -721,6 +728,8 @@
             mediaRecorder: null,
             audioChunks: [],
             recordTotalStartTime: 0,
+            recordElapsedMs: 0,
+            recordLastTickTime: 0,
             recordSegmentStartTime: 0,
             segmentIndex: 0,
             recordTimerInterval: null,
@@ -764,8 +773,11 @@
             selectAudioInput: document.getElementById('selectAudioInput'),
             chkIncludeSystemAudio: document.getElementById('chkIncludeSystemAudio'),
             btnToggleRecord: document.getElementById('btnToggleRecord'),
+            btnPauseRecord: document.getElementById('btnPauseRecord'),
             iconMic: document.getElementById('iconMic'),
             iconStop: document.getElementById('iconStop'),
+            iconPause: document.getElementById('iconPause'),
+            iconResume: document.getElementById('iconResume'),
             recordStatusText: document.getElementById('recordStatusText'),
             recordTimer: document.getElementById('recordTimer'),
             audioMeterBox: document.getElementById('audioMeterBox'),
@@ -917,6 +929,11 @@
                 state.customModelName = saved.customModelName || "";
                 state.googleClientId = saved.googleClientId || "";
                 state.driveRootFolderName = saved.driveRootFolderName || "AI會議錄音與歸檔";
+                state.preferredMicId = saved.preferredMicId || "";
+                state.includeSystemAudio = Boolean(saved.includeSystemAudio);
+                if (el.chkIncludeSystemAudio) {
+                    el.chkIncludeSystemAudio.checked = state.includeSystemAudio;
+                }
             } catch (e) {
                 console.warn('Load settings failed:', e);
             }
@@ -929,7 +946,9 @@
                     geminiModel: state.geminiModel,
                     customModelName: state.customModelName,
                     googleClientId: state.googleClientId,
-                    driveRootFolderName: state.driveRootFolderName
+                    driveRootFolderName: state.driveRootFolderName,
+                    preferredMicId: state.preferredMicId,
+                    includeSystemAudio: state.includeSystemAudio
                 }));
             } catch (e) {
                 console.warn('Persist settings failed:', e);
@@ -1064,7 +1083,7 @@
             try {
                 const devices = await navigator.mediaDevices.enumerateDevices();
                 const mics = devices.filter(d => d.kind === 'audioinput');
-                const prevVal = el.selectAudioInput.value;
+                const prevVal = el.selectAudioInput.value || state.preferredMicId;
                 el.selectAudioInput.innerHTML = '<option value="">系統預設麥克風</option>';
                 mics.forEach((m, idx) => {
                     if (!m.deviceId || m.deviceId === 'default') return;
@@ -1572,6 +1591,13 @@
             if (state.meterInterval) clearInterval(state.meterInterval);
             state.meterInterval = setInterval(() => {
                 if (!state.analyserNode || !state.isRecording) return;
+                if (state.isPaused) {
+                    el.audioLevelBar.style.width = '3%';
+                    el.audioLevelBar.className = 'h-full bg-amber-400 transition-all duration-75 rounded-full';
+                    el.audioMeterLabel.className = 'font-semibold text-amber-700';
+                    el.audioMeterLabel.textContent = '已暫停（分享連線保持中，按繼續即可無縫續錄）';
+                    return;
+                }
                 state.analyserNode.getByteTimeDomainData(dataArr);
                 let sumSq = 0;
                 for (let i = 0; i < dataArr.length; i++) {
@@ -1666,14 +1692,54 @@
         function rotateRecordingSegment() {
             if (!state.isRecording || state.isSwitchingSegment || !state.mediaRecorder) return;
             state.isSwitchingSegment = true;
+            if (state.isPaused && state.mediaRecorder.state === 'paused') {
+                state.isPaused = false;
+                updatePauseUi();
+                try { state.mediaRecorder.resume(); } catch {}
+            }
             if (state.mediaRecorder.state !== 'inactive') {
                 state.mediaRecorder.stop();
+            }
+        }
+
+        function updatePauseUi() {
+            if (state.isPaused) {
+                el.iconPause.classList.add('hidden');
+                el.iconResume.classList.remove('hidden');
+                el.btnPauseRecord.className = 'w-10 h-10 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shrink-0 transition-all shadow-sm cursor-pointer';
+                el.btnToggleRecord.classList.remove('recording-pulse');
+                el.recordStatusText.textContent = '錄音已暫停（點擊綠色 ▶ 繼續，免重選分享）';
+            } else {
+                el.iconPause.classList.remove('hidden');
+                el.iconResume.classList.add('hidden');
+                el.btnPauseRecord.className = 'w-10 h-10 rounded-full bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center shrink-0 transition-all shadow-sm cursor-pointer';
+                el.btnToggleRecord.classList.add('recording-pulse');
+                el.recordStatusText.textContent = el.chkIncludeSystemAudio.checked
+                    ? '正在錄音（電腦聲音＋麥克風）...'
+                    : '正在錄音中... 每 20 分鐘自動切片';
+            }
+        }
+
+        function togglePauseRecording() {
+            if (!state.isRecording || !state.mediaRecorder) return;
+            if (!state.isPaused && state.mediaRecorder.state === 'recording') {
+                state.mediaRecorder.pause();
+                state.isPaused = true;
+                updatePauseUi();
+                showToast('錄音已暫停，音訊分享連線維持中，休息完按「繼續」即可！', 'info');
+            } else if (state.isPaused && state.mediaRecorder.state === 'paused') {
+                state.mediaRecorder.resume();
+                state.isPaused = false;
+                state.recordLastTickTime = Date.now();
+                updatePauseUi();
+                showToast('已恢復錄音！', 'success');
             }
         }
 
         async function stopRecordingGracefully() {
             if (!state.isRecording) return;
             state.isRecording = false;
+            state.isPaused = false;
             state.isSwitchingSegment = false;
             clearInterval(state.recordTimerInterval);
             if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
@@ -1683,6 +1749,7 @@
                 await releaseWakeLock();
             }
             el.btnToggleRecord.classList.remove('recording-pulse');
+            el.btnPauseRecord.classList.add('hidden');
             el.iconMic.classList.remove('hidden');
             el.iconStop.classList.add('hidden');
             el.recordStatusText.textContent = '方案 B：一鍵開始現場即時錄音';
@@ -1795,34 +1862,41 @@
 
                     populateAudioInputs();
                     state.isRecording = true;
+                    state.isPaused = false;
                     state.isSwitchingSegment = false;
                     state.segmentIndex = 0;
                     state.recordTotalStartTime = Date.now();
+                    state.recordElapsedMs = 0;
+                    state.recordLastTickTime = Date.now();
 
                     await requestWakeLock();
                     startLiveAudioMeter(analyser);
                     startRecorderSegment();
 
                     el.btnToggleRecord.classList.add('recording-pulse');
+                    el.btnPauseRecord.classList.remove('hidden');
                     el.iconMic.classList.add('hidden');
-                    el.iconStop.classList.add('hidden');
                     el.iconStop.classList.remove('hidden');
-                    el.recordStatusText.textContent = includeSystem
-                        ? '正在錄音（電腦聲音＋麥克風）...'
-                        : '正在錄音中... 每 20 分鐘自動切片';
+                    updatePauseUi();
                     el.recordStatusText.classList.add('text-rose-600');
                     el.btnSplitSegment.disabled = false;
                     el.chkIncludeSystemAudio.disabled = true;
                     el.selectAudioInput.disabled = true;
 
                     state.recordTimerInterval = setInterval(() => {
-                        const sec = Math.floor((Date.now() - state.recordTotalStartTime) / 1000);
+                        const now = Date.now();
+                        if (!state.isPaused) {
+                            state.recordElapsedMs += (now - state.recordLastTickTime);
+                        }
+                        state.recordLastTickTime = now;
+
+                        const sec = Math.floor(state.recordElapsedMs / 1000);
                         const hh = Math.floor(sec / 3600);
                         const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
                         const ss = String(sec % 60).padStart(2, '0');
                         el.recordTimer.textContent = hh > 0 ? (String(hh).padStart(2, '0') + ':' + mm + ':' + ss) : (mm + ':' + ss);
 
-                        if (Date.now() - state.recordSegmentStartTime >= SEGMENT_DURATION_MS && !state.isSwitchingSegment) {
+                        if (!state.isPaused && (now - state.recordSegmentStartTime >= SEGMENT_DURATION_MS) && !state.isSwitchingSegment) {
                             rotateRecordingSegment();
                         }
                     }, 500);
@@ -2836,7 +2910,16 @@
             el.btnRetryAllDrive.addEventListener('click', retryAllPendingDriveUploads);
 
             el.btnToggleRecord.addEventListener('click', toggleLiveRecording);
+            el.btnPauseRecord.addEventListener('click', togglePauseRecording);
             el.btnSplitSegment.addEventListener('click', rotateRecordingSegment);
+            el.selectAudioInput.addEventListener('change', () => {
+                state.preferredMicId = el.selectAudioInput.value;
+                persistSettings();
+            });
+            el.chkIncludeSystemAudio.addEventListener('change', () => {
+                state.includeSystemAudio = el.chkIncludeSystemAudio.checked;
+                persistSettings();
+            });
             el.btnOpenCamera.addEventListener('click', openInlineCamera);
             el.btnCloseCamera.addEventListener('click', closeInlineCamera);
             el.btnCapturePhoto.addEventListener('click', captureWhiteboardPhoto);
