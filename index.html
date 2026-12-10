@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.0</title>
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.3</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Identity Services (OAuth 2.0 for Google Drive API) -->
@@ -244,10 +244,10 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v2.1 Drive Direct
+                            v2.3 Map-Reduce
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">無限大檔直傳 · 邊錄邊拍白板 · 嚴格企業公文</p>
+                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">無限時長分段解析 · 邊錄邊拍白板 · 免費版防塞車引擎</p>
                 </div>
             </div>
 
@@ -378,7 +378,7 @@
                         <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center">2</span>
                         <h2 class="font-bold text-slate-800 text-sm sm:text-base">多模態會議素材</h2>
                     </div>
-                    <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">支援無限大檔直傳</span>
+                    <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">無限時長分段解析</span>
                 </div>
 
                 <div class="p-5 space-y-4">
@@ -389,7 +389,7 @@
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                         </div>
                         <p class="text-sm font-semibold text-slate-700">方案 A：上傳手機語音備忘錄 / 影片 / 照片 / PDF</p>
-                        <p class="text-xs text-slate-500 mt-1">支援長會議 MP3/M4A/WAV（最高 2GB）、MP4 會議影片、簡報白板照與逐字稿（大檔自動走雲端串流直傳）</p>
+                        <p class="text-xs text-slate-500 mt-1">支援長會議 MP3/M4A/WAV（最高 2GB）、MP4 會議影片、簡報白板照與逐字稿；多檔自動分段解析再總彙整</p>
                     </div>
 
                     <!-- 方案 B：現場即時錄音 ＋ 不中斷拍白板模組 -->
@@ -402,7 +402,7 @@
                                 </button>
                                 <div class="min-w-0">
                                     <p id="recordStatusText" class="text-xs sm:text-sm font-semibold text-slate-800 truncate">方案 B：現場即時錄音（每 20 分鐘自動分段上雲）</p>
-                                    <p class="text-[11px] text-slate-500">32kbps 語音壓縮 · 錄音中可隨時拍白板不中斷</p>
+                                    <p class="text-[11px] text-slate-500">32kbps 語音壓縮 · 不限時長 · 錄音中可隨時拍白板</p>
                                 </div>
                             </div>
                             <span id="recordTimer" class="font-mono text-sm font-bold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shrink-0">00:00</span>
@@ -426,7 +426,7 @@
                         </div>
                     </div>
 
-                    <!-- 已附加檔案清單（含 Drive 上傳狀態與補傳鈕） -->
+                    <!-- 已附加檔案清單（含 Drive 上傳狀態與 AI 分段解析快取標記） -->
                     <div id="attachedFilesContainer" class="hidden space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="text-xs font-semibold text-slate-600">已載入素材 (<span id="fileCount">0</span>)</span>
@@ -438,7 +438,7 @@
                         <div id="fileList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
                     </div>
 
-                    <!-- 會議逐字稿 / 筆記文字框（新增一鍵清空按鈕） -->
+                    <!-- 會議逐字稿 / 筆記文字框 -->
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label for="rawNotes" class="text-xs font-semibold text-slate-600">逐字稿、速記草稿或補充重點</label>
@@ -454,13 +454,13 @@
                     <div class="p-3.5 rounded-xl bg-navy-50 border border-navy-100 text-xs text-navy-800 space-y-1.5">
                         <div class="font-bold flex items-center gap-1.5 text-navy-900">
                             <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            自動套用企業公文最高檢核標準
+                            免費無限時長 Map-Reduce 引擎 ＋ 企業公文檢核
                         </div>
                         <div class="grid grid-cols-2 gap-1.5 text-[11px] text-navy-700 pt-0.5">
                             <span>• 字型：微軟正黑體 14pt</span>
                             <span>• 字色：純黑 (#000000)</span>
-                            <span>• 編號：純中式階層編號</span>
-                            <span>• 淨化：零 AI 痕跡清洗引擎</span>
+                            <span>• 長會議：逐段解析再彙整</span>
+                            <span>• 容錯：斷點快取＋自動備援</span>
                         </div>
                     </div>
 
@@ -569,7 +569,7 @@
                     <p class="level-2">本系統專為企業顧問、跨部門團隊及跨國專案設計，產出之文件皆嚴格遵循企業正式公文規範：全面採用微軟正黑體 14pt、純黑字色（#000000）及標準中式階層編號，並自動消除所有 AI 對話痕跡與非正式符號。</p>
 
                     <p class="level-1">貳、議題討論重點</p>
-                    <p class="level-2">一、可同時上傳手機內建語音備忘錄長音檔、錄影檔、白板與簡報照片及逐字稿，系統已解除 18MB 上傳限制。</p>
+                    <p class="level-2">一、內建免費無限時長 Map-Reduce 引擎：多段錄音與多張白板照將逐段輕量解析後再彙整為單一公文，大幅降低長會議觸發伺服器壅塞之機率。</p>
                     <p class="level-2">二、若原始素材包含英語、日語或其他外語對話，系統將依據所選設定精準翻譯為台灣企業正式商務用語。</p>
 
                     <p class="level-1">參、決議事項</p>
@@ -604,7 +604,7 @@
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="font-medium text-slate-600">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v2.1 · Direct Google Drive &amp; Gemini Files API</p>
+            <p class="text-slate-400">專業會議記錄產生器 v2.3 · Free-Tier Map-Reduce &amp; Direct Google Drive</p>
         </div>
     </footer>
 
@@ -670,16 +670,16 @@
                         <input id="inputCustomApiKey" type="password" placeholder="貼上 AQ. 或 AIzaSy 開頭的 Gemini API Key" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                         <button id="btnToggleApiKeyVis" type="button" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">顯示</button>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1">支援新版 AQ. 開頭與舊版 AIzaSy 開頭金鑰，用於 AI 解析逐字稿與大型音訊／影片。</p>
+                    <p class="text-[11px] text-slate-500 mt-1">支援免費版 API Key，v2.3 自動採用分段解析引擎以適應長會議與免費額度。</p>
                 </div>
 
                 <!-- Gemini 模型選擇 -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label for="selectGeminiModel" class="block text-xs font-bold text-slate-700 mb-1.5">Gemini AI 模型</label>
+                        <label for="selectGeminiModel" class="block text-xs font-bold text-slate-700 mb-1.5">主要 Gemini AI 模型（塞車時將自動備援）</label>
                         <select id="selectGeminiModel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
                             <option value="gemini-3.8-flash">gemini-3.8-flash（推薦·主力多模態）</option>
-                            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（輕量快速·免綁卡）</option>
+                            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（輕量快速·最穩）</option>
                             <option value="gemini-4-hydrogen">gemini-4-hydrogen（最新旗艦多模態）</option>
                             <option value="gemini-3-flash-preview">gemini-3-flash-preview（預覽版）</option>
                             <option value="custom">自訂模型名稱...</option>
@@ -730,7 +730,7 @@
     <!-- ==================== Toast 訊息通知容器 ==================== -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
 
-    <!-- ==================== 核心前端與 Drive/Gemini API 應用程式邏輯 ==================== -->
+    <!-- ==================== 核心前端與 Drive/Gemini Map-Reduce 邏輯 ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -739,6 +739,7 @@
         const SETTINGS_STORAGE_KEY = 'enterprise_meeting_v2_settings';
         const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
         const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com';
+        const FALLBACK_MODEL_POOL = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3-flash-preview'];
         const SEGMENT_DURATION_MS = 20 * 60 * 1000; // 每 20 分鐘自動切片
         const DRIVE_CHUNK_SIZE = 8 * 1024 * 1024;   // 8MB (256KB 之整數倍)
         const INLINE_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
@@ -911,7 +912,7 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 4200);
+            }, 4500);
         }
 
         function showConfirm(title, message) {
@@ -947,13 +948,16 @@
             return String(name || '未命名').replace(/[\\/:*?"<>|]/g, '_').trim();
         }
 
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
         function loadSavedSettings() {
             try {
                 const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
                 if (!raw) return;
                 const saved = JSON.parse(raw);
                 state.customApiKey = saved.customApiKey || "";
-                // 若先前儲存的是已停用的 2.5 模型，自動升級為 gemini-3.8-flash
                 const retiredModels = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'];
                 state.geminiModel = (!saved.geminiModel || retiredModels.includes(saved.geminiModel))
                     ? "gemini-3.8-flash"
@@ -1124,7 +1128,6 @@
             return state.currentMeetingFolderId;
         }
 
-        // Google Drive API v3 8MB 分塊斷點續傳（無 50MB 限制）
         async function uploadFileToDriveResumable(fileOrBlob, fileName, mimeType, onProgress) {
             if (!isDriveTokenValid()) {
                 throw new Error('DRIVE_AUTH_EXPIRED');
@@ -1266,7 +1269,7 @@
         }
 
         // ============================================================
-        // 5. Gemini Files API 大檔直傳 (解除 18MB 限制)
+        // 5. Gemini Files API 大檔直傳 (解除 18MB 限制 + URI 快取)
         // ============================================================
         async function uploadToGeminiFilesApi(fileObj, mimeType, fileName, apiKey, onProgress) {
             const startUrl = GEMINI_API_BASE + '/upload/v1beta/files?key=' + encodeURIComponent(apiKey);
@@ -1326,8 +1329,8 @@
 
             while (fileState === 'PROCESSING' && pollAttempts < 120) {
                 pollAttempts++;
-                setGenerateProgress('AI 正在轉碼解析「' + fileName + '」...', 100);
-                await new Promise(r => setTimeout(r, 3000));
+                setGenerateProgress('AI 正在轉碼準備「' + fileName + '」...', 50);
+                await sleep(3000);
                 const checkUrl = GEMINI_API_BASE + '/v1beta/' + currentInfo.name + '?key=' + encodeURIComponent(apiKey);
                 const checkRes = await fetch(checkUrl);
                 if (!checkRes.ok) continue;
@@ -1388,7 +1391,11 @@
                         fileObj: file,
                         driveStatus: isDriveTokenValid() ? 'pending' : 'local',
                         driveProgress: 0,
-                        driveFileUrl: ''
+                        driveFileUrl: '',
+                        geminiFileUri: '',
+                        geminiMimeType: '',
+                        geminiApiKeyUsed: '',
+                        extractedSummary: ''
                     };
                     state.attachedFiles.push(item);
                     renderAttachedFiles();
@@ -1459,6 +1466,10 @@
                     driveBadgeHtml = '<span class="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">僅本機</span>';
                 }
 
+                const parsedBadgeHtml = f.extractedSummary
+                    ? '<span class="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">AI已解析</span>'
+                    : '';
+
                 const row = document.createElement('div');
                 row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs';
                 row.innerHTML =
@@ -1468,6 +1479,7 @@
                         '<span class="text-slate-400 shrink-0">(' + formatBytes(f.size) + ')</span>' +
                     '</div>' +
                     '<div class="flex items-center gap-1.5 shrink-0">' +
+                        parsedBadgeHtml +
                         driveBadgeHtml +
                         '<button type="button" class="remove-file p-1 text-slate-400 hover:text-rose-600 cursor-pointer" title="移除">' +
                             '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>' +
@@ -1728,27 +1740,98 @@
         }
 
         // ============================================================
-        // 7. Gemini 多模態 AI 呼叫（大檔自動 Files API + 小圖快速直傳）
+        // 7. Gemini Map-Reduce 免費無限時長引擎 (逐段解析 ＋ 斷點快取 ＋ 自動備援)
         // ============================================================
-        async function fetchWithBackoff(url, options, maxRetries = 4) {
-            let delay = 1000;
+        async function fetchWithBackoff(url, options, maxRetries = 2) {
+            let delay = 2000;
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
                 try {
                     const response = await fetch(url, options);
                     if (response.ok) return response;
                     if (response.status === 429 || response.status >= 500) {
                         if (attempt === maxRetries) return response;
-                        await new Promise(res => setTimeout(res, delay));
+                        await sleep(delay);
                         delay *= 2;
                         continue;
                     }
                     return response;
                 } catch (err) {
                     if (attempt === maxRetries) throw err;
-                    await new Promise(res => setTimeout(res, delay));
+                    await sleep(delay);
                     delay *= 2;
                 }
             }
+        }
+
+        async function callGeminiWithFallback(payload, apiKey, statusPrefix, progressPct) {
+            const primaryModel = getActiveModelName();
+            const modelsToTry = [primaryModel, ...FALLBACK_MODEL_POOL.filter(m => m !== primaryModel)];
+
+            let response = null;
+            let usedModel = primaryModel;
+            let lastErrBody = '';
+            let lastStatus = 0;
+
+            for (let mIdx = 0; mIdx < modelsToTry.length; mIdx++) {
+                const candidateModel = modelsToTry[mIdx];
+                usedModel = candidateModel;
+                const apiUrl = GEMINI_API_BASE + '/v1beta/models/' + encodeURIComponent(candidateModel) + ':generateContent?key=' + encodeURIComponent(apiKey);
+
+                if (mIdx === 0) {
+                    setGenerateProgress(statusPrefix + ' (' + candidateModel + ')...', progressPct);
+                } else {
+                    setGenerateProgress(statusPrefix + ' · 切換備援模型 (' + candidateModel + ')...', progressPct);
+                }
+
+                response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }, 2);
+
+                if (response.ok) break;
+
+                lastStatus = response.status;
+                lastErrBody = await response.text().catch(() => '');
+
+                if (![503, 429, 404].includes(lastStatus)) {
+                    break;
+                }
+                await sleep(1200);
+            }
+
+            if (!response || !response.ok) {
+                throw new Error('AI 引擎回應異常 (HTTP ' + lastStatus + ') ' + lastErrBody.slice(0, 140));
+            }
+
+            const result = await response.json();
+            const text = result && result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts && result.candidates[0].content.parts[0] && result.candidates[0].content.parts[0].text;
+            if (!text) {
+                throw new Error('AI 未回傳有效內容，請確認 API Key 或素材格式。');
+            }
+            return { text, usedModel };
+        }
+
+        async function ensureBinaryUploadedForAi(mf, apiKey, labelPrefix, basePct) {
+            const canInline = mf.mimeType.startsWith('image/') && mf.size <= INLINE_IMAGE_MAX_BYTES;
+            if (canInline) {
+                const base64Data = await readFileAsBase64(mf.fileObj);
+                return { inlineData: { mimeType: mf.mimeType, data: base64Data } };
+            }
+            if (mf.geminiFileUri && mf.geminiApiKeyUsed === apiKey) {
+                return { fileData: { mimeType: mf.geminiMimeType || mf.mimeType, fileUri: mf.geminiFileUri } };
+            }
+            const uploaded = await uploadToGeminiFilesApi(
+                mf.fileObj,
+                mf.mimeType,
+                mf.name,
+                apiKey,
+                (pct) => setGenerateProgress(labelPrefix + ' · 上傳中 ' + pct + '%', basePct)
+            );
+            mf.geminiFileUri = uploaded.fileUri;
+            mf.geminiMimeType = uploaded.mimeType;
+            mf.geminiApiKeyUsed = apiKey;
+            return { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.fileUri } };
         }
 
         function setGenerateProgress(text, percent) {
@@ -1779,7 +1862,7 @@
             }
 
             setGeneratingUi(true);
-            setGenerateProgress('正在整理會議基本資料與素材清單...', 5);
+            setGenerateProgress('正在規劃最佳解析策略...', 5);
 
             try {
                 const meta = {
@@ -1793,6 +1876,99 @@
                     language: el.metaLanguage.value
                 };
 
+                const binaryFiles = state.attachedFiles.filter(f => f.kind === 'binary');
+                const heavyFiles = binaryFiles.filter(f => !f.mimeType.startsWith('image/'));
+                const imageFiles = binaryFiles.filter(f => f.mimeType.startsWith('image/'));
+                const totalBinarySize = binaryFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+
+                // 只要有多個檔案、或含大型錄音/影片，就自動啟用 Map-Reduce 分段解析引擎（專為免費版與無限時長設計）
+                const useMapReduce = binaryFiles.length >= 2 || heavyFiles.length >= 1 || totalBinarySize > 2 * 1024 * 1024;
+
+                let extractedSectionsText = '';
+                let finalUsedModel = getActiveModelName();
+
+                if (useMapReduce && binaryFiles.length > 0) {
+                    const totalSteps = heavyFiles.length + Math.ceil(imageFiles.length / 2) + 1;
+                    let completedSteps = 0;
+
+                    const mapSystemPrompt = [
+                        "你是專業會議紀錄分析師，專門負責將單一段落之會議錄音、影片、簡報或白板照片精準轉化為詳盡的結構化筆記。",
+                        "產業領域：" + meta.industry,
+                        "語言要求：" + meta.language,
+                        "請完整保留所有發言重點、人名、部門、數據、日期、法規名詞、爭議點、初步共識與交辦事項，切勿遺漏細節，也勿自行杜撰。",
+                        "直接輸出純文字條列筆記，不要有任何客套開場白。"
+                    ].join("\n");
+
+                    // 階段 1A：逐段解析每一支錄音 / 影片 / PDF（每次僅送 1 檔，輕量防 503）
+                    for (let i = 0; i < heavyFiles.length; i++) {
+                        const mf = heavyFiles[i];
+                        const stepPct = Math.round(((completedSteps + 0.5) / totalSteps) * 85) + 5;
+                        const label = '分段解析影音 (' + (i + 1) + '/' + heavyFiles.length + ')：' + mf.name;
+
+                        if (!mf.extractedSummary) {
+                            const mediaPart = await ensureBinaryUploadedForAi(mf, apiKey, label, stepPct);
+                            const mapPayload = {
+                                contents: [{
+                                    role: "user",
+                                    parts: [
+                                        { text: "請詳盡解析以下這一段會議素材（檔名：" + mf.name + "，會議主題：" + meta.title + "），整理出所有討論議題、關鍵數據、發言人立場、決議與行動事項：" },
+                                        mediaPart
+                                    ]
+                                }],
+                                systemInstruction: { parts: [{ text: mapSystemPrompt }] },
+                                generationConfig: { temperature: 0.15 }
+                            };
+                            const mapRes = await callGeminiWithFallback(mapPayload, apiKey, label, stepPct);
+                            mf.extractedSummary = mapRes.text.trim();
+                            renderAttachedFiles();
+                            if (i < heavyFiles.length - 1 || imageFiles.length > 0) {
+                                await sleep(2000); // 溫和間隔，保護免費版速率限制
+                            }
+                        } else {
+                            setGenerateProgress('沿用已解析快取：' + mf.name, stepPct);
+                        }
+
+                        extractedSectionsText += "\n【第 " + (i + 1) + " 段影音素材解析：" + mf.name + "】\n" + mf.extractedSummary + "\n";
+                        completedSteps++;
+                    }
+
+                    // 階段 1B：每 2 張為一批解析白板／簡報照片
+                    for (let i = 0; i < imageFiles.length; i += 2) {
+                        const batch = imageFiles.slice(i, i + 2);
+                        const batchIdx = Math.floor(i / 2) + 1;
+                        const totalBatches = Math.ceil(imageFiles.length / 2);
+                        const stepPct = Math.round(((completedSteps + 0.5) / totalSteps) * 85) + 5;
+                        const label = '解析白板／簡報照片 (第 ' + batchIdx + '/' + totalBatches + ' 批)';
+
+                        const unparsedInBatch = batch.filter(img => !img.extractedSummary);
+                        if (unparsedInBatch.length > 0) {
+                            const imgParts = [{
+                                text: "請完整辨識以下會議白板／簡報照片中的所有文字、表格數據、圖表結構與重點（會議主題：" + meta.title + "），忠實轉錄並整理重點："
+                            }];
+                            for (const img of batch) {
+                                imgParts.push(await ensureBinaryUploadedForAi(img, apiKey, label, stepPct));
+                            }
+                            const imgPayload = {
+                                contents: [{ role: "user", parts: imgParts }],
+                                systemInstruction: { parts: [{ text: mapSystemPrompt }] },
+                                generationConfig: { temperature: 0.1 }
+                            };
+                            const imgRes = await callGeminiWithFallback(imgPayload, apiKey, label, stepPct);
+                            batch[0].extractedSummary = imgRes.text.trim();
+                            if (batch[1]) batch[1].extractedSummary = '__MERGED_WITH_PREV__';
+                            renderAttachedFiles();
+                            await sleep(1500);
+                        }
+
+                        if (batch[0].extractedSummary && batch[0].extractedSummary !== '__MERGED_WITH_PREV__') {
+                            const names = batch.map(b => b.name).join('、');
+                            extractedSectionsText += "\n【白板／簡報照片解析：" + names + "】\n" + batch[0].extractedSummary + "\n";
+                        }
+                        completedSteps++;
+                    }
+                }
+
+                // 階段 2 (Reduce)：純文字總彙整為嚴格企業公文 JSON（極輕量、極快、幾乎不會 503）
                 const systemInstructionText = [
                     "你是資深企業管理顧問與董事會等級秘書長，專精於產出極致嚴謹的企業級正式會議記錄。",
                     "產業專業背景：" + meta.industry + "。請準確使用該產業專業術語與法規名稱。",
@@ -1800,67 +1976,38 @@
                     "【最高鐵律：零 AI 痕跡】",
                     "1. 絕對禁止出現任何機器人開場白、結語或自我指稱（例如：『好的』、『這是一份為您整理的』、『根據您提供的錄音檔/照片』、『AI 摘要』、『希望對您有幫助』、『以下為會議內容』）。",
                     "2. 絕對禁止使用任何 Markdown 語法符號（如 **、*、#、---、```）與任何 Emoji 表情符號。",
-                    "3. 內容必須忠於多模態素材（多段錄音對話、白板手寫文字、簡報數據、逐字稿），若有白板圖表或關鍵數字，請精確整理進議題重點。",
+                    "3. 內容必須完整整合所有分段錄音解析內容、白板圖表數據與逐字稿，去除重複、依邏輯重組為完整議題，不可只摘要前半段。",
                     "4. 若部分欄位資訊於素材中未提及，請以正式公文措辭標示『待確認』或『無』，切勿憑空杜撰數據或人名。",
                     "5. 嚴格依照指定的 JSON Schema 輸出結構化資料，文字精煉、邏輯嚴密、權責明確。"
                 ].join("\n");
 
-                const userParts = [];
-                let textPrompt = "請依據以下會議基本資料與所有附加之多模態素材（錄音分段、影片、白板照片、文件或逐字稿），整理產出正式企業公文級會議記錄：\n\n";
-                textPrompt += "【會議基本資料】\n";
-                textPrompt += "- 會議名稱：" + meta.title + "\n";
-                textPrompt += "- 會議時間：" + meta.date + "\n";
-                textPrompt += "- 會議地點：" + meta.location + "\n";
-                textPrompt += "- 會議主席：" + meta.chair + "\n";
-                textPrompt += "- 記錄人員：" + meta.recorder + "\n";
-                textPrompt += "- 出席人員：" + meta.attendees + "\n\n";
+                let finalPrompt = "請依據以下會議基本資料與所有會議素材內容，整合產出一份完整、結構嚴謹的正式企業公文級會議記錄：\n\n";
+                finalPrompt += "【會議基本資料】\n";
+                finalPrompt += "- 會議名稱：" + meta.title + "\n";
+                finalPrompt += "- 會議時間：" + meta.date + "\n";
+                finalPrompt += "- 會議地點：" + meta.location + "\n";
+                finalPrompt += "- 會議主席：" + meta.chair + "\n";
+                finalPrompt += "- 記錄人員：" + meta.recorder + "\n";
+                finalPrompt += "- 出席人員：" + meta.attendees + "\n\n";
 
                 if (rawNotes) {
-                    textPrompt += "【文字逐字稿／會議筆記】\n" + rawNotes + "\n\n";
+                    finalPrompt += "【文字逐字稿／會議筆記】\n" + rawNotes + "\n\n";
                 }
 
                 state.attachedFiles.filter(f => f.kind === 'text').forEach((tf, idx) => {
-                    textPrompt += "【附加文字檔 " + (idx + 1) + "：" + tf.name + "】\n" + tf.textData + "\n\n";
+                    finalPrompt += "【附加文字檔 " + (idx + 1) + "：" + tf.name + "】\n" + tf.textData + "\n\n";
                 });
 
-                userParts.push({ text: textPrompt });
-
-                const binaryFiles = state.attachedFiles.filter(f => f.kind === 'binary');
-                let inlineAccumulatedBytes = 0;
-
-                for (let i = 0; i < binaryFiles.length; i++) {
-                    const mf = binaryFiles[i];
-                    const canInline = mf.mimeType.startsWith('image/') && mf.size <= INLINE_IMAGE_MAX_BYTES && (inlineAccumulatedBytes + mf.size <= 10 * 1024 * 1024);
-
-                    if (canInline) {
-                        inlineAccumulatedBytes += mf.size;
-                        setGenerateProgress('正在編碼白板／簡報照片 (' + (i + 1) + '/' + binaryFiles.length + ')...', 20);
-                        const base64Data = await readFileAsBase64(mf.fileObj);
-                        userParts.push({
-                            inlineData: {
-                                mimeType: mf.mimeType,
-                                data: base64Data
-                            }
-                        });
-                    } else {
-                        setGenerateProgress('正在串流上傳大檔「' + mf.name + '」至 AI (' + (i + 1) + '/' + binaryFiles.length + ')...', 0);
-                        const uploaded = await uploadToGeminiFilesApi(
-                            mf.fileObj,
-                            mf.mimeType,
-                            mf.name,
-                            apiKey,
-                            (pct) => setGenerateProgress('串流上傳「' + mf.name + '」至 AI (' + (i + 1) + '/' + binaryFiles.length + ')...', pct)
-                        );
-                        userParts.push({
-                            fileData: {
-                                mimeType: uploaded.mimeType,
-                                fileUri: uploaded.fileUri
-                            }
-                        });
-                    }
+                if (extractedSectionsText) {
+                    finalPrompt += "【各分段錄音與白板照片完整解析內容】\n" + extractedSectionsText + "\n";
                 }
 
-                setGenerateProgress('AI 正在整合多模態內容與撰寫嚴格企業公文...', 95);
+                const finalUserParts = [{ text: finalPrompt }];
+
+                // 若僅有單一小圖（未走 Map-Reduce），直接附圖送出
+                if (!useMapReduce && binaryFiles.length === 1) {
+                    finalUserParts.push(await ensureBinaryUploadedForAi(binaryFiles[0], apiKey, '編碼素材', 40));
+                }
 
                 const responseSchema = {
                     type: "OBJECT",
@@ -1934,11 +2081,8 @@
                     required: ["documentTitle", "meetingInfo", "executiveSummary", "agendaDiscussions", "resolutions", "actionItems", "nextMeetingAndOthers"]
                 };
 
-                const modelName = getActiveModelName();
-                const apiUrl = GEMINI_API_BASE + '/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(apiKey);
-
-                const payload = {
-                    contents: [{ role: "user", parts: userParts }],
+                const finalPayload = {
+                    contents: [{ role: "user", parts: finalUserParts }],
                     systemInstruction: { parts: [{ text: systemInstructionText }] },
                     generationConfig: {
                         responseMimeType: "application/json",
@@ -1947,31 +2091,25 @@
                     }
                 };
 
-                const response = await fetchWithBackoff(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
+                const finalRes = await callGeminiWithFallback(
+                    finalPayload,
+                    apiKey,
+                    '最終階段：彙整全部段落並產出標準企業公文',
+                    95
+                );
+                finalUsedModel = finalRes.usedModel;
 
-                if (!response.ok) {
-                    const errBody = await response.text().catch(() => '');
-                    throw new Error('AI 引擎回應異常 (HTTP ' + response.status + ') ' + errBody.slice(0, 140));
-                }
-
-                const result = await response.json();
-                const rawJsonText = result && result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts && result.candidates[0].content.parts[0] && result.candidates[0].content.parts[0].text;
-                if (!rawJsonText) {
-                    throw new Error('AI 未回傳有效內容，請確認 API Key、模型名稱或素材格式。');
-                }
-
-                const parsed = JSON.parse(rawJsonText);
+                const parsed = JSON.parse(finalRes.text);
                 renderCorporateDocument(parsed);
                 switchMobileTab('preview');
-                showToast('企業級正式會議記錄已完成排版與零 AI 痕跡淨化！', 'success');
+                const modeNote = useMapReduce ? '（已完成全部分段解析與總彙整）' : '';
+                showToast('企業級正式會議記錄已生成完畢！' + modeNote + ' [' + finalUsedModel + ']', 'success');
 
             } catch (err) {
                 console.error('Generation error:', err);
-                showToast(err.message || '會議記錄生成失敗，請稍後再試。', 'error');
+                const parsedCount = state.attachedFiles.filter(f => f.extractedSummary).length;
+                const cacheHint = parsedCount > 0 ? '（已完成解析的 ' + parsedCount + ' 個素材已自動保留快取，稍候數秒再按一次即可從斷點繼續！）' : '';
+                showToast((err.message || '會議記錄生成失敗') + cacheHint, 'error');
             } finally {
                 setGeneratingUi(false);
                 hideGenerateProgress();
@@ -1984,12 +2122,12 @@
             el.btnGenerateIcon.classList.toggle('hidden', loading);
             el.btnGenerateSpinner.classList.toggle('hidden', !loading);
             el.btnGenerateText.textContent = loading
-                ? '正在多模態解析、翻譯與套用公文排版...'
+                ? '正在分段解析素材與彙整企業公文...'
                 : '啟動 AI 生成企業級會議記錄';
         }
 
         // ============================================================
-        // 8. 零 AI 痕跡淨化器 & 嚴格企業公文渲染引擎（完整保留原版）
+        // 8. 零 AI 痕跡淨化器 & 嚴格企業公文渲染引擎
         // ============================================================
         const CHINESE_NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];
 
@@ -2423,7 +2561,7 @@
             el.inputCustomApiKey.value = state.customApiKey;
             el.inputCustomApiKey.type = 'password';
             el.btnToggleApiKeyVis.textContent = '顯示';
-            el.selectGeminiModel.value = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3-flash-preview'].includes(state.geminiModel)
+            el.selectGeminiModel.value = FALLBACK_MODEL_POOL.includes(state.geminiModel)
                 ? state.geminiModel
                 : 'custom';
             el.customModelWrapper.classList.toggle('hidden', el.selectGeminiModel.value !== 'custom');
