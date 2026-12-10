@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.4</title>
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.5</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Identity Services (OAuth 2.0 for Google Drive API) -->
@@ -225,10 +225,10 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v2.4 Audio-Safe
+                            v2.5 WebM-Fix
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">無限時長分段解析 · WebM自動轉檔 · 邊錄邊拍白板</p>
+                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">無限時長分段解析 · WebM強制轉WAV · 邊錄邊拍白板</p>
                 </div>
             </div>
 
@@ -353,7 +353,7 @@
                         <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center">2</span>
                         <h2 class="font-bold text-slate-800 text-sm sm:text-base">多模態會議素材</h2>
                     </div>
-                    <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">WebM 自動轉檔保護</span>
+                    <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">WebM 強制轉 WAV</span>
                 </div>
 
                 <div class="p-5 space-y-4">
@@ -428,12 +428,12 @@
                     <div class="p-3.5 rounded-xl bg-navy-50 border border-navy-100 text-xs text-navy-800 space-y-1.5">
                         <div class="font-bold flex items-center gap-1.5 text-navy-900">
                             <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            免費無限時長 Map-Reduce 引擎 ＋ 自動音訊轉檔
+                            免費無限時長 Map-Reduce 引擎 ＋ WebM 強制轉 WAV
                         </div>
                         <div class="grid grid-cols-2 gap-1.5 text-[11px] text-navy-700 pt-0.5">
                             <span>• 字型：微軟正黑體 14pt</span>
                             <span>• 字色：純黑 (#000000)</span>
-                            <span>• 音訊：WebM 自動轉標準 WAV</span>
+                            <span>• 音訊：WebM 一律轉標準 WAV</span>
                             <span>• 容錯：斷點快取＋自動備援</span>
                         </div>
                     </div>
@@ -540,7 +540,7 @@
                     <p class="level-2">本系統專為企業顧問、跨部門團隊及跨國專案設計，產出之文件皆嚴格遵循企業正式公文規範：全面採用微軟正黑體 14pt、純黑字色（#000000）及標準中式階層編號，並自動消除所有 AI 對話痕跡與非正式符號。</p>
 
                     <p class="level-1">貳、議題討論重點</p>
-                    <p class="level-2">一、內建免費無限時長 Map-Reduce 引擎與自動音訊轉檔：多段錄音與白板照將逐段輕量解析後再彙整，瀏覽器 WebM 錄音將自動轉為標準 WAV 格式，徹底避免 AI 轉碼失敗。</p>
+                    <p class="level-2">一、內建免費無限時長 Map-Reduce 引擎與 WebM 強制轉 WAV：不論系統將 WebM 辨識為音訊或影片，皆一律在瀏覽器內自動轉檔為標準 WAV 再送給 AI，徹底杜絕轉碼失敗。</p>
                     <p class="level-2">二、若原始素材包含英語、日語或其他外語對話，系統將依據所選設定精準翻譯為台灣企業正式商務用語。</p>
 
                     <p class="level-1">參、決議事項</p>
@@ -575,7 +575,7 @@
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="font-medium text-slate-600">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v2.4 · Audio-Safe Map-Reduce &amp; Direct Google Drive</p>
+            <p class="text-slate-400">專業會議記錄產生器 v2.5 · WebM-Fix Map-Reduce &amp; Direct Google Drive</p>
         </div>
     </footer>
 
@@ -640,7 +640,7 @@
                         <input id="inputCustomApiKey" type="password" placeholder="貼上 AQ. 或 AIzaSy 開頭的 Gemini API Key" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                         <button id="btnToggleApiKeyVis" type="button" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">顯示</button>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1">支援免費版 API Key，v2.4 自動分段解析並將 WebM 轉為標準 WAV 以防 AI 轉碼失敗。</p>
+                    <p class="text-[11px] text-slate-500 mt-1">支援免費版 API Key，v2.5 自動分段解析並強制將 WebM 轉為標準 WAV 以防 AI 轉碼失敗。</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1384,8 +1384,10 @@
         }
 
         function inferMimeType(file) {
-            if (file.type) return cleanMimeType(file.type);
             const ext = (file.name.split('.').pop() || '').toLowerCase();
+            // 修正 Windows 將 .webm 錄音誤判為 video/webm 的問題
+            if (ext === 'webm') return 'audio/webm';
+            if (file.type) return cleanMimeType(file.type);
             const map = {
                 mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', webm: 'audio/webm', ogg: 'audio/ogg',
                 jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic',
@@ -1561,7 +1563,6 @@
             state.recordSegmentStartTime = Date.now();
             state.audioChunks = [];
 
-            // 優先錄製標準 audio/mp4 (m4a)，不支援時才退回 webm（且上傳前會自動轉 WAV）
             const candidateTypes = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''];
             let chosenType = '';
             for (const t of candidateTypes) {
@@ -1763,7 +1764,7 @@
         }
 
         // ============================================================
-        // 7. Gemini Map-Reduce 免費無限時長引擎 (含 WebM 自動轉 WAV)
+        // 7. Gemini Map-Reduce 免費無限時長引擎 (WebM 強制轉 WAV)
         // ============================================================
         async function fetchWithBackoff(url, options, maxRetries = 2) {
             let delay = 2000;
@@ -1853,27 +1854,29 @@
             let targetMime = safeMime;
             let targetName = mf.name;
 
-            // 3. 瀏覽器錄製的 WebM 音訊自動轉為 16kHz Mono 標準 WAV，徹底避免 Gemini 轉碼 FAILED
-            const isWebmAudio = (safeMime.includes('webm') || targetName.toLowerCase().endsWith('.webm')) && !safeMime.startsWith('video/');
-            if (isWebmAudio) {
+            // 3. 無論系統標記成 audio/webm 或 video/webm，凡是 .webm 檔案一律先轉 16kHz Mono 標準 WAV
+            const isWebmFile = safeMime.includes('webm') || targetName.toLowerCase().endsWith('.webm');
+            if (isWebmFile) {
                 try {
-                    setGenerateProgress(labelPrefix + ' · 自動轉檔為標準 WAV...', basePct);
+                    setGenerateProgress(labelPrefix + ' · 正在將 WebM 轉檔為標準 WAV...', basePct);
                     targetFile = await transcodeAudioToWav16kMono(mf.fileObj);
                     targetMime = 'audio/wav';
                     targetName = targetFile.name;
                 } catch (convErr) {
-                    console.warn('WebM auto-transcode skipped:', convErr);
+                    console.warn('WebM auto-transcode failed:', convErr);
+                    // 若瀏覽器無法解碼，至少強制修正 MIME 為 audio/webm 避免誤送 video/webm
+                    targetMime = 'audio/webm';
                 }
             }
 
-            // 4. 若轉檔後或原音檔 <= 10MB，優先用 inlineData（免除 Files API 伺服器轉碼等待）
+            // 4. 若為 <= 10MB 的 WAV 音訊，直接 inline 傳送（免去 Gemini 伺服器轉碼等待與 FAILED 風險）
             if (targetMime === 'audio/wav' && targetFile.size <= INLINE_AUDIO_MAX_BYTES) {
-                setGenerateProgress(labelPrefix + ' · 正在傳送標準音訊...', basePct);
+                setGenerateProgress(labelPrefix + ' · 正在傳送標準 WAV 音訊...', basePct);
                 const base64Audio = await readFileAsBase64(targetFile);
                 return { inlineData: { mimeType: targetMime, data: base64Audio } };
             }
 
-            // 5. 大檔走 Gemini Files API 串流上傳；若其他音訊也遇 FAILED 則自動轉 WAV 重試一次
+            // 5. 大檔走 Gemini Files API 串流上傳；若仍遇 FAILED，嘗試強制轉 WAV 重試一次
             try {
                 const uploaded = await uploadToGeminiFilesApi(
                     targetFile,
@@ -1887,9 +1890,13 @@
                 mf.geminiApiKeyUsed = apiKey;
                 return { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.fileUri } };
             } catch (uploadErr) {
-                if (uploadErr.code === 'GEMINI_FILE_FAILED' && targetMime.startsWith('audio/') && targetMime !== 'audio/wav') {
-                    setGenerateProgress(labelPrefix + ' · 偵測編碼相容問題，自動轉為標準 WAV 重試...', basePct);
+                if (uploadErr.code === 'GEMINI_FILE_FAILED' && targetMime !== 'audio/wav') {
+                    setGenerateProgress(labelPrefix + ' · 偵測編碼相容問題，改轉標準 WAV 重試...', basePct);
                     const wavFile = await transcodeAudioToWav16kMono(mf.fileObj);
+                    if (wavFile.size <= INLINE_AUDIO_MAX_BYTES) {
+                        const b64 = await readFileAsBase64(wavFile);
+                        return { inlineData: { mimeType: 'audio/wav', data: b64 } };
+                    }
                     const retryUp = await uploadToGeminiFilesApi(
                         wavFile,
                         'audio/wav',
