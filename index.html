@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v3.0</title>
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v3.1</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Identity Services (OAuth 2.0 for Google Drive API) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <!-- Google Fonts: Inter & Noto Sans TC for crisp UI -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <!-- html2pdf.js (手機端與桌機端直接產出真實 PDF 檔案，不依賴 iOS 會失效的 window.print) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>
@@ -243,10 +243,10 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v3.0 全能行動與圖文版
+                            v3.1 行動PDF直出與分享版
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">手機批次匯入 · 名片廠房合照自動整理 · 嚴格企業公文</p>
+                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">手機直出 PDF/Word · LINE 一鍵傳送 · 名片廠房合照整理</p>
                 </div>
             </div>
 
@@ -536,9 +536,15 @@
                         下載 Word (.doc)
                     </button>
 
-                    <button id="btnPrintPdf" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                        列印 / 存 PDF
+                    <button id="btnPrintPdf" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-60">
+                        <svg id="iconPdfDownload" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 11v6m0 0l-2.5-2.5M12 17l2.5-2.5"/></svg>
+                        <svg id="iconPdfSpinner" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                        <span id="btnPdfText">下載 PDF (.pdf)</span>
+                    </button>
+
+                    <button id="btnShareWord" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer" title="透過手機 LINE / Email / 檔案分享 Word">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                        分享 Word (LINE)
                     </button>
 
                     <button id="btnCopyDoc" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-300 transition cursor-pointer">
@@ -555,6 +561,19 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                         一鍵歸檔至 Google 雲端硬碟
                     </button>
+                </div>
+
+                <!-- 手機 PDF 產生完成後的一鍵即時分享列（解決 iOS 系統阻擋非同步分享與 PWA 無法下載問題） -->
+                <div id="pdfReadyBar" class="hidden flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <span id="pdfReadyLabel" class="text-xs font-bold text-emerald-800">PDF 已產出，可直接開啟或傳給老闆／同事：</span>
+                    <div class="flex items-center gap-2">
+                        <button id="btnShareGeneratedPdf" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                            立即傳送 PDF (LINE / Email / 存檔案)
+                        </button>
+                        <button id="btnOpenGeneratedPdf" type="button" class="px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-semibold cursor-pointer">
+                            直接檢視 PDF
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -596,8 +615,8 @@
     <!-- ==================== 頁尾版權聲明 ==================== -->
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <p class="font-medium text-slate-600">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v3.0 · Mobile Batch &amp; Photo/Card Intelligence</p>
+            <p class="font-medium text-slate-600">© 2026 YLStudio (劉瑩鈴). All rights reserved.</p>
+            <p class="text-slate-400">專業會議記錄產生器 v3.1 · Mobile PDF &amp; Instant Share</p>
         </div>
     </footer>
 
@@ -754,6 +773,10 @@
             currentMeetingFolderUrl: "",
 
             isGenerating: false,
+            isExportingPdf: false,
+            lastPdfBlob: null,
+            lastPdfName: "",
+            lastPdfObjectUrl: "",
 
             isRecording: false,
             isPaused: false,
@@ -853,6 +876,14 @@
             aiTraceBadge: document.getElementById('aiTraceBadge'),
             btnExportWord: document.getElementById('btnExportWord'),
             btnPrintPdf: document.getElementById('btnPrintPdf'),
+            iconPdfDownload: document.getElementById('iconPdfDownload'),
+            iconPdfSpinner: document.getElementById('iconPdfSpinner'),
+            btnPdfText: document.getElementById('btnPdfText'),
+            btnShareWord: document.getElementById('btnShareWord'),
+            pdfReadyBar: document.getElementById('pdfReadyBar'),
+            pdfReadyLabel: document.getElementById('pdfReadyLabel'),
+            btnShareGeneratedPdf: document.getElementById('btnShareGeneratedPdf'),
+            btnOpenGeneratedPdf: document.getElementById('btnOpenGeneratedPdf'),
             btnCopyDoc: document.getElementById('btnCopyDoc'),
             btnSaveRecord: document.getElementById('btnSaveRecord'),
             btnPushDrive: document.getElementById('btnPushDrive'),
@@ -2823,7 +2854,7 @@
         }
 
         // ============================================================
-        // 9. Word 匯出、PDF 列印、複製與一鍵直傳 Google 雲端硬碟歸檔
+        // 9. Word 匯出、PDF 直出與手機分享、複製與一鍵歸檔
         // ============================================================
         function buildWordCompatibleHtml() {
             const docInnerHtml = el.corporateDocCanvas.innerHTML;
@@ -2853,20 +2884,171 @@
             try {
                 const wordHtml = buildWordCompatibleHtml();
                 const title = sanitizeFileName(extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄');
+                const fileName = title + '.doc';
                 const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = title + '.doc';
+                a.download = fileName;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                showToast('已匯出「' + title + '.doc」（微軟正黑體 14pt 純黑公文格式）', 'success');
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
+                showToast('已下載「' + fileName + '」（若使用 iPhone 可點「分享 Word (LINE)」直接傳給同事或存檔案）', 'success');
             } catch (err) {
                 console.error(err);
                 showToast('匯出 Word 檔案時發生錯誤。', 'error');
             }
+        }
+
+        async function shareWordViaMobile() {
+            try {
+                const wordHtml = buildWordCompatibleHtml();
+                const title = sanitizeFileName(extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄');
+                const fileName = title + '.doc';
+                const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
+                const wordFile = new File([blob], fileName, { type: 'application/msword' });
+
+                if (navigator.canShare && navigator.canShare({ files: [wordFile] })) {
+                    await navigator.share({
+                        title: title,
+                        text: '會議記錄 Word 檔：' + title,
+                        files: [wordFile]
+                    });
+                    return;
+                }
+                exportToWord();
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                console.warn('Share Word fallback:', err);
+                exportToWord();
+            }
+        }
+
+        async function exportToPdf() {
+            if (state.isExportingPdf) return;
+            if (typeof window.html2pdf !== 'function') {
+                showToast('PDF 引擎載入中，請稍候 2 秒再點擊一次，或先點「分享 Word」。', 'warning');
+                return;
+            }
+
+            state.isExportingPdf = true;
+            el.btnPrintPdf.disabled = true;
+            el.iconPdfDownload.classList.add('hidden');
+            el.iconPdfSpinner.classList.remove('hidden');
+            el.btnPdfText.textContent = '正在產生 PDF...';
+
+            let offscreenHost = null;
+            try {
+                const title = sanitizeFileName(extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄');
+                const fileName = title + '.pdf';
+
+                offscreenHost = document.createElement('div');
+                offscreenHost.style.position = 'fixed';
+                offscreenHost.style.left = '-9999px';
+                offscreenHost.style.top = '0';
+                offscreenHost.style.width = '760px';
+                offscreenHost.style.background = '#ffffff';
+                offscreenHost.style.padding = '16px 20px';
+                offscreenHost.style.boxSizing = 'border-box';
+
+                const clone = el.corporateDocCanvas.cloneNode(true);
+                clone.removeAttribute('id');
+                clone.removeAttribute('contenteditable');
+                clone.style.boxShadow = 'none';
+                clone.style.maxWidth = 'none';
+                clone.style.width = '100%';
+                clone.style.minHeight = 'auto';
+                clone.style.margin = '0';
+                clone.style.padding = '0';
+                clone.style.backgroundColor = '#ffffff';
+                clone.style.color = '#000000';
+                clone.style.fontFamily = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+
+                offscreenHost.appendChild(clone);
+                document.body.appendChild(offscreenHost);
+
+                const opt = {
+                    margin: [12, 12, 12, 12],
+                    filename: fileName,
+                    image: { type: 'jpeg', quality: 0.94 },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        logging: false,
+                        backgroundColor: '#ffffff',
+                        windowWidth: 800
+                    },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'h1', '.level-1', 'img'] }
+                };
+
+                const pdfBlob = await window.html2pdf().set(opt).from(clone).outputPdf('blob');
+
+                if (state.lastPdfObjectUrl) {
+                    URL.revokeObjectURL(state.lastPdfObjectUrl);
+                }
+                state.lastPdfBlob = pdfBlob;
+                state.lastPdfName = fileName;
+                state.lastPdfObjectUrl = URL.createObjectURL(pdfBlob);
+
+                el.pdfReadyLabel.textContent = '已產出「' + fileName + '」(' + formatBytes(pdfBlob.size) + ')：';
+                el.pdfReadyBar.classList.remove('hidden');
+
+                const a = document.createElement('a');
+                a.href = state.lastPdfObjectUrl;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                showToast('PDF 產生完成！手機請點綠色「立即傳送 PDF」即可傳 LINE 或存到檔案。', 'success');
+            } catch (err) {
+                console.error('PDF export error:', err);
+                showToast('產生 PDF 發生錯誤，已改為呼叫系統列印。', 'warning');
+                try { window.print(); } catch {}
+            } finally {
+                if (offscreenHost && offscreenHost.parentNode) {
+                    offscreenHost.parentNode.removeChild(offscreenHost);
+                }
+                state.isExportingPdf = false;
+                el.btnPrintPdf.disabled = false;
+                el.iconPdfDownload.classList.remove('hidden');
+                el.iconPdfSpinner.classList.add('hidden');
+                el.btnPdfText.textContent = '下載 PDF (.pdf)';
+            }
+        }
+
+        async function shareGeneratedPdf() {
+            if (!state.lastPdfBlob || !state.lastPdfName) {
+                showToast('請先點擊「下載 PDF (.pdf)」產生檔案。', 'warning');
+                return;
+            }
+            try {
+                const pdfFile = new File([state.lastPdfBlob], state.lastPdfName, { type: 'application/pdf' });
+                if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                    await navigator.share({
+                        title: state.lastPdfName.replace(/\.pdf$/i, ''),
+                        text: '會議記錄 PDF 檔：' + state.lastPdfName,
+                        files: [pdfFile]
+                    });
+                    return;
+                }
+                const a = document.createElement('a');
+                a.href = state.lastPdfObjectUrl;
+                a.download = state.lastPdfName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                window.open(state.lastPdfObjectUrl, '_blank');
+            }
+        }
+
+        function openGeneratedPdfPreview() {
+            if (!state.lastPdfObjectUrl) return;
+            window.open(state.lastPdfObjectUrl, '_blank');
         }
 
         function copyDocumentToClipboard() {
@@ -3208,7 +3390,10 @@
             el.corporateDocCanvas.addEventListener('input', runZeroAiTraceAudit);
 
             el.btnExportWord.addEventListener('click', exportToWord);
-            el.btnPrintPdf.addEventListener('click', () => window.print());
+            el.btnPrintPdf.addEventListener('click', exportToPdf);
+            el.btnShareWord.addEventListener('click', shareWordViaMobile);
+            el.btnShareGeneratedPdf.addEventListener('click', shareGeneratedPdf);
+            el.btnOpenGeneratedPdf.addEventListener('click', openGeneratedPdfPreview);
             el.btnCopyDoc.addEventListener('click', copyDocumentToClipboard);
             el.btnSaveRecord.addEventListener('click', saveCurrentRecord);
             el.btnPushDrive.addEventListener('click', pushAllToGoogleDrive);
