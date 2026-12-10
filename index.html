@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.9</title>
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v3.0</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Identity Services (OAuth 2.0 for Google Drive API) -->
@@ -128,6 +128,24 @@
         .corporate-paper .level-2 { margin-left: 1.2em; margin-top: 6pt; }
         .corporate-paper .level-3 { margin-left: 2.4em; margin-top: 4pt; }
         .corporate-paper .level-4 { margin-left: 3.6em; margin-top: 2pt; }
+        .corporate-paper .photo-appendix-table td {
+            text-align: center !important;
+            vertical-align: top !important;
+            padding: 8pt !important;
+        }
+        .corporate-paper .photo-appendix-table img {
+            max-width: 100% !important;
+            height: auto !important;
+            display: block;
+            margin: 0 auto 6pt auto;
+            border: 1px solid #cbd5e1;
+        }
+        .corporate-paper .photo-caption {
+            font-size: 11pt !important;
+            line-height: 1.4 !important;
+            text-align: left !important;
+            margin: 4pt 0 0 0 !important;
+        }
 
         ::-webkit-scrollbar { width: 7px; height: 7px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -225,10 +243,10 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v2.9.2 暫停續錄版
+                            v3.0 全能行動與圖文版
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">一鍵穩定收音 · 免費無限時長分段 · 嚴格企業公文</p>
+                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">手機批次匯入 · 名片廠房合照自動整理 · 嚴格企業公文</p>
                 </div>
             </div>
 
@@ -320,7 +338,7 @@
 
                     <div>
                         <label for="metaAttendees" class="block text-xs font-semibold text-slate-600 mb-1">出席 / 列席人員</label>
-                        <input id="metaAttendees" type="text" placeholder="例如：品保部林協理、採購部王經理（若為課程可留空）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        <input id="metaAttendees" type="text" placeholder="例如：品保部林協理、採購部王經理（若上傳名片會自動補齊）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -358,14 +376,35 @@
                 </div>
 
                 <div class="p-5 space-y-4">
-                    <!-- 方案 A -->
-                    <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 rounded-2xl p-5 text-center transition-all cursor-pointer">
-                        <input id="fileInput" type="file" multiple accept="audio/*,video/*,image/*,.txt,.md,.csv,.srt,.vtt,.pdf,.m4a,.webm" class="hidden">
-                        <div class="w-11 h-11 mx-auto mb-2.5 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                    <!-- 方案 A：桌機拖曳＋手機專屬雙軌快速選檔 -->
+                    <div class="space-y-2.5">
+                        <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 rounded-2xl p-4 sm:p-5 text-center transition-all cursor-pointer">
+                            <input id="fileInput" type="file" multiple accept="audio/*,video/*,image/*,.txt,.md,.csv,.srt,.vtt,.pdf,.m4a,.mp3,.wav,.aac,.amr,.3gp,.ogg,.flac,.webm" class="hidden">
+                            <input id="fileInputAudio" type="file" multiple accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.amr,.3gp,.ogg,.flac,.webm,.mp4,.pdf,.txt,.md,.srt,.vtt" class="hidden">
+                            <input id="fileInputPhotos" type="file" multiple accept="image/*" class="hidden">
+                            <div class="w-10 h-10 mx-auto mb-2 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                            </div>
+                            <p class="text-sm font-semibold text-slate-700">方案 A：批次上傳錄音檔 / 廠房環境照 / 合照 / 名片 / PDF</p>
+                            <p class="text-xs text-slate-500 mt-1">支援手機內建錄音 App 檔案與相簿多選；名片自動擷取聯絡資訊、現場照自動附於公文附錄</p>
                         </div>
-                        <p class="text-sm font-semibold text-slate-700">方案 A：上傳手機語音備忘錄 / 影片 / 簡報截圖 / PDF</p>
-                        <p class="text-xs text-slate-500 mt-1">支援 MP3/M4A/WAV/WebM（最高 2GB）、MP4 影片與白板照；上傳後可點 ▶ 試聽確認</p>
+
+                        <!-- 手機與平板極速選檔雙按鈕 -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btnPickAudioFiles" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition cursor-pointer">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>
+                                <span>選取錄音檔 / 文件</span>
+                            </button>
+                            <button id="btnPickPhotos" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                <span>相簿多選照片 / 名片</span>
+                            </button>
+                        </div>
+
+                        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none pl-1">
+                            <input id="chkEmbedPhotosInDoc" type="checkbox" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 cursor-pointer">
+                            <span>將現場／廠房／合照／白板照片自動附於公文附錄（含 AI 圖說；名片自動轉為聯絡表）</span>
+                        </label>
                     </div>
 
                     <!-- 方案 B：極簡一鍵錄音 -->
@@ -388,7 +427,7 @@
                             <span id="recordTimer" class="font-mono text-sm font-bold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shrink-0">00:00</span>
                         </div>
 
-                        <!-- 麥克風來源選擇（避免 Windows 預設抓到靜音裝置） -->
+                        <!-- 麥克風來源選擇 -->
                         <div class="flex items-center gap-2 pl-1">
                             <label for="selectAudioInput" class="text-[11px] font-semibold text-slate-500 shrink-0">麥克風：</label>
                             <select id="selectAudioInput" class="flex-1 min-w-0 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
@@ -399,7 +438,7 @@
                         <!-- 選配勾選：僅戴耳機聽電腦線上課時才需要打勾 -->
                         <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none pl-1">
                             <input id="chkIncludeSystemAudio" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 cursor-pointer">
-                            <span>同時收錄電腦系統聲音（僅限戴耳機聽線上課時勾選）</span>
+                            <span>同時收錄電腦系統聲音（線上課／戴耳機收錄老師聲音時勾選）</span>
                         </label>
 
                         <!-- 簡約即時音量條 -->
@@ -446,7 +485,7 @@
                                 <button id="btnClearNotes" type="button" class="text-[11px] font-semibold text-rose-600 hover:text-rose-800 hover:underline cursor-pointer">一鍵清空</button>
                             </div>
                         </div>
-                        <textarea id="rawNotes" rows="5" placeholder="可直接貼上逐字稿、課程重點或補充備註（若全部在錄音檔與簡報照片裡，此欄留空即可）..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-y transition"></textarea>
+                        <textarea id="rawNotes" rows="5" placeholder="可直接貼上逐字稿、課程重點或補充備註（若全部在錄音檔與照片裡，此欄留空即可）..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-y transition"></textarea>
                     </div>
 
                     <!-- 進度列 -->
@@ -548,7 +587,7 @@
                     </table>
 
                     <p class="level-1">壹、核心摘要</p>
-                    <p class="level-2">本系統專為企業會議與課程記錄設計，全面採用微軟正黑體 14pt、純黑字色（#000000）與標準中式階層編號，並自動消除所有 AI 對話痕跡。</p>
+                    <p class="level-2">本系統專為企業會議、訪廠交流與課程記錄設計，全面採用微軟正黑體 14pt、純黑字色（#000000）與標準中式階層編號，並自動整理名片聯絡表與現場紀實照片附錄。</p>
                 </div>
             </div>
         </section>
@@ -558,7 +597,7 @@
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="font-medium text-slate-600">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v2.9 · Chrome/Safari Audio Fixed</p>
+            <p class="text-slate-400">專業會議記錄產生器 v3.0 · Mobile Batch &amp; Photo/Card Intelligence</p>
         </div>
     </footer>
 
@@ -764,6 +803,11 @@
 
             dropZone: document.getElementById('dropZone'),
             fileInput: document.getElementById('fileInput'),
+            fileInputAudio: document.getElementById('fileInputAudio'),
+            fileInputPhotos: document.getElementById('fileInputPhotos'),
+            btnPickAudioFiles: document.getElementById('btnPickAudioFiles'),
+            btnPickPhotos: document.getElementById('btnPickPhotos'),
+            chkEmbedPhotosInDoc: document.getElementById('chkEmbedPhotosInDoc'),
             attachedFilesContainer: document.getElementById('attachedFilesContainer'),
             fileList: document.getElementById('fileList'),
             fileCount: document.getElementById('fileCount'),
@@ -1350,11 +1394,82 @@
             });
         }
 
+        // 手機與高畫質照片自動縮放壓縮（名片小字清晰可辨，且多張批次上傳不卡頓不閃退）
+        async function processUploadedImage(file) {
+            return new Promise((resolve) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const origW = img.naturalWidth || img.width;
+                        const origH = img.naturalHeight || img.height;
+
+                        const aiMax = 1600;
+                        let aiW = origW, aiH = origH;
+                        if (Math.max(aiW, aiH) > aiMax) {
+                            if (aiW >= aiH) {
+                                aiH = Math.round((aiH * aiMax) / aiW);
+                                aiW = aiMax;
+                            } else {
+                                aiW = Math.round((aiW * aiMax) / aiH);
+                                aiH = aiMax;
+                            }
+                        }
+
+                        const aiCanvas = document.createElement('canvas');
+                        aiCanvas.width = aiW;
+                        aiCanvas.height = aiH;
+                        const aiCtx = aiCanvas.getContext('2d');
+                        aiCtx.drawImage(img, 0, 0, aiW, aiH);
+
+                        const docMax = 680;
+                        let docW = origW, docH = origH;
+                        if (Math.max(docW, docH) > docMax) {
+                            if (docW >= docH) {
+                                docH = Math.round((docH * docMax) / docW);
+                                docW = docMax;
+                            } else {
+                                docW = Math.round((docW * docMax) / docH);
+                                docH = docMax;
+                            }
+                        }
+                        const docCanvas = document.createElement('canvas');
+                        docCanvas.width = docW;
+                        docCanvas.height = docH;
+                        const docCtx = docCanvas.getContext('2d');
+                        docCtx.drawImage(img, 0, 0, docW, docH);
+                        const docThumbDataUrl = docCanvas.toDataURL('image/jpeg', 0.78);
+
+                        aiCanvas.toBlob((blob) => {
+                            URL.revokeObjectURL(url);
+                            if (blob && blob.size > 0) {
+                                const safeName = (file.name || ('photo_' + Date.now())).replace(/\.[^.]+$/, '') + '.jpg';
+                                const compressedFile = new File([blob], safeName, { type: 'image/jpeg' });
+                                resolve({ file: compressedFile, mimeType: 'image/jpeg', docThumbDataUrl });
+                            } else {
+                                resolve({ file, mimeType: cleanMimeType(file.type || 'image/jpeg'), docThumbDataUrl });
+                            }
+                        }, 'image/jpeg', 0.85);
+                    } catch {
+                        URL.revokeObjectURL(url);
+                        resolve({ file, mimeType: cleanMimeType(file.type || 'image/jpeg'), docThumbDataUrl: '' });
+                    }
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    resolve({ file, mimeType: cleanMimeType(file.type || 'image/jpeg'), docThumbDataUrl: '' });
+                };
+                img.src = url;
+            });
+        }
+
         async function handleIncomingFiles(fileList, autoUploadToDrive = false) {
             if (!fileList || fileList.length === 0) return;
             const textExts = ['.txt', '.md', '.csv', '.srt', '.vtt'];
+            const filesArr = Array.from(fileList);
 
-            for (const file of Array.from(fileList)) {
+            for (const rawFile of filesArr) {
+                let file = rawFile;
                 const lowerName = (file.name || '').toLowerCase();
                 const isText = (file.type && file.type.startsWith('text/')) || textExts.some(ext => lowerName.endsWith(ext));
                 let mime = cleanMimeType(file.type);
@@ -1362,11 +1477,26 @@
                     if (lowerName.endsWith('.m4a')) mime = 'audio/mp4';
                     else if (lowerName.endsWith('.mp3')) mime = 'audio/mpeg';
                     else if (lowerName.endsWith('.wav')) mime = 'audio/wav';
+                    else if (lowerName.endsWith('.aac')) mime = 'audio/aac';
+                    else if (lowerName.endsWith('.amr')) mime = 'audio/amr';
+                    else if (lowerName.endsWith('.3gp')) mime = 'audio/3gpp';
+                    else if (lowerName.endsWith('.ogg')) mime = 'audio/ogg';
+                    else if (lowerName.endsWith('.flac')) mime = 'audio/flac';
                     else if (lowerName.endsWith('.webm')) mime = 'audio/webm';
                     else if (lowerName.endsWith('.mp4')) mime = 'video/mp4';
                     else if (lowerName.endsWith('.pdf')) mime = 'application/pdf';
                     else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) mime = 'image/jpeg';
                     else if (lowerName.endsWith('.png')) mime = 'image/png';
+                    else if (lowerName.endsWith('.webp')) mime = 'image/webp';
+                }
+                if (mime === 'audio/x-m4a') mime = 'audio/mp4';
+
+                let docThumbDataUrl = '';
+                if (mime.startsWith('image/')) {
+                    const processed = await processUploadedImage(file);
+                    file = processed.file;
+                    mime = processed.mimeType;
+                    docThumbDataUrl = processed.docThumbDataUrl;
                 }
 
                 let textData = '';
@@ -1381,6 +1511,7 @@
                     mimeType: mime,
                     kind: isText ? 'text' : 'binary',
                     fileObj: file,
+                    docThumbDataUrl,
                     textData,
                     driveStatus: 'pending',
                     extractedSummary: ''
@@ -1406,14 +1537,14 @@
             el.fileList.innerHTML = '';
             state.attachedFiles.forEach((item) => {
                 const lower = item.name.toLowerCase();
-                const isAudio = item.mimeType.startsWith('audio/') || lower.endsWith('.webm') || lower.endsWith('.m4a') || lower.endsWith('.mp3') || lower.endsWith('.wav');
+                const isAudio = item.mimeType.startsWith('audio/') || ['.webm', '.m4a', '.mp3', '.wav', '.aac', '.amr', '.3gp', '.ogg', '.flac'].some(ext => lower.endsWith(ext));
                 const isImage = item.mimeType.startsWith('image/');
                 const isVideo = !isAudio && item.mimeType.startsWith('video/');
 
                 let tagText = '檔案';
                 let tagClass = 'bg-slate-100 text-slate-700';
                 if (isAudio) { tagText = '錄音'; tagClass = 'bg-rose-50 text-rose-700'; }
-                else if (isImage) { tagText = '白板/圖檔'; tagClass = 'bg-blue-50 text-blue-700'; }
+                else if (isImage) { tagText = '照片/名片'; tagClass = 'bg-blue-50 text-blue-700'; }
                 else if (isVideo) { tagText = '影片'; tagClass = 'bg-purple-50 text-purple-700'; }
                 else if (item.kind === 'text') { tagText = '文字'; tagClass = 'bg-amber-50 text-amber-700'; }
 
@@ -1544,7 +1675,7 @@
         }
 
         // ============================================================
-        // 6. 現場錄音、音量監測與螢幕防休眠
+        // 6. 現場錄音、暫停續錄、音量監測與螢幕防休眠
         // ============================================================
         function cleanupAllRecordingStreams() {
             if (state.meterInterval) {
@@ -1639,7 +1770,6 @@
             state.recordSegmentStartTime = Date.now();
             state.audioChunks = [];
 
-            // Chrome 優先使用最穩定的 audio/webm;codecs=opus（避開 Chrome m4a 靜音 Bug）；Safari 自動降級為 audio/mp4
             const candidateTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', ''];
             let chosenType = '';
             for (const t of candidateTypes) {
@@ -1763,7 +1893,6 @@
         async function toggleLiveRecording() {
             if (!state.isRecording) {
                 try {
-                    // 關鍵修復：在使用者點擊當下立刻建立並喚醒 AudioContext，避免 Chrome 休眠成靜音
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
                     const audioCtx = new AudioCtx();
                     if (audioCtx.state === 'suspended') {
@@ -1805,7 +1934,6 @@
                             return;
                         }
 
-                        // 再次確保 AudioContext 處於 running 狀態
                         if (audioCtx.state === 'suspended') {
                             await audioCtx.resume();
                         }
@@ -1828,7 +1956,6 @@
                             micSrc.connect(analyser);
                             state.activeStream = dest.stream;
                         } else {
-                            // 若無麥克風，直接錄製原始系統音訊軌（最不失真、絕不靜音）
                             state.activeStream = sysOnlyStream;
                         }
 
@@ -1981,14 +2108,14 @@
                     return;
                 }
                 const ts = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
-                const file = new File([blob], '白板簡報_' + ts + '.jpg', { type: 'image/jpeg' });
+                const file = new File([blob], '現場照片_' + ts + '.jpg', { type: 'image/jpeg' });
                 await handleIncomingFiles([file], true);
                 showToast('已拍下「' + file.name + '」(' + formatBytes(file.size) + ') 並加入素材清單！', 'success');
             }, 'image/jpeg', 0.82);
         }
 
         // ============================================================
-        // 7. Gemini Map-Reduce 免費無限時長引擎 (反幻覺＋WebM 轉 WAV)
+        // 7. Gemini Map-Reduce 免費無限時長引擎 (反幻覺＋圖文名片整合)
         // ============================================================
         async function fetchWithBackoff(url, options, maxRetries = 2) {
             let delay = 2000;
@@ -2188,7 +2315,7 @@
                     let completedSteps = 0;
 
                     const mapSystemPrompt = [
-                        "你是高精準度逐字聽寫與會議／課程紀錄分析師。",
+                        "你是高精準度逐字聽寫與會議／訪廠／課程紀錄分析師。",
                         "領域校詞參考：" + meta.industry,
                         "語言要求：" + meta.language,
                         "【最高忠實原則】",
@@ -2234,12 +2361,19 @@
                         const batchIdx = Math.floor(i / 2) + 1;
                         const totalBatches = Math.ceil(imageFiles.length / 2);
                         const stepPct = Math.round(((completedSteps + 0.5) / totalSteps) * 85) + 5;
-                        const label = '解析白板／簡報照片 (第 ' + batchIdx + '/' + totalBatches + ' 批)';
+                        const label = '辨識照片與名片 (第 ' + batchIdx + '/' + totalBatches + ' 批)';
 
                         const unparsedInBatch = batch.filter(img => !img.extractedSummary);
                         if (unparsedInBatch.length > 0) {
+                            const fileNamesDesc = batch.map((img, idx) => '圖' + (idx + 1) + '檔名：' + img.name).join('；');
                             const imgParts = [{
-                                text: "請完整辨識以下白板／簡報照片中的所有文字、表格數據、圖表結構與重點（主題：" + meta.title + "），忠實轉錄並整理重點，不可憑空捏造："
+                                text: [
+                                    "請依序詳細辨識以下照片（" + fileNamesDesc + "，主題：" + meta.title + "），並針對每一張照片標明其檔名與類型，不可遺漏或捏造：",
+                                    "1. 若為【名片】：完整抄錄公司名稱、姓名、職稱、電話／手機、Email、地址等所有聯絡資訊。",
+                                    "2. 若為【白板／簡報／紙本文件】：完整轉錄文字、數據、公式與表格重點。",
+                                    "3. 若為【廠房／環境／產線／設備／產品】：客觀描述現場環境、設施規模、動線、設備或產品特色，並撰寫一句正式企業紀錄圖說。",
+                                    "4. 若為【人員合照／會議實況／交流場景】：客觀描述與會交流實況與場景，並撰寫一句正式企業紀錄圖說（例如：與會代表於現場進行實務交流與合影留念）。"
+                                ].join("\n")
                             }];
                             for (const img of batch) {
                                 imgParts.push(await ensureBinaryUploadedForAi(img, apiKey, label, stepPct));
@@ -2258,21 +2392,22 @@
 
                         if (batch[0].extractedSummary && batch[0].extractedSummary !== '__MERGED_WITH_PREV__') {
                             const names = batch.map(b => b.name).join('、');
-                            extractedSectionsText += "\n【白板／簡報照片解析：" + names + "】\n" + batch[0].extractedSummary + "\n";
+                            extractedSectionsText += "\n【照片／名片辨識紀錄：" + names + "】\n" + batch[0].extractedSummary + "\n";
                         }
                         completedSteps++;
                     }
                 }
 
                 const systemInstructionText = [
-                    "你是資深企業管理顧問與董事會等級秘書長，專精於產出極致嚴謹且 100% 忠於事實的企業級正式會議／課程記錄。",
+                    "你是資深企業管理顧問與董事會等級秘書長，專精於產出極致嚴謹且 100% 忠於事實的企業級正式會議／訪廠／課程記錄。",
                     "領域校詞參考：" + meta.industry + "（僅供同音字校對，絕不可將素材中未提及的法規或產業術語憑空編入紀錄）。",
                     "語言與翻譯要求：" + meta.language + "。若素材含英文、日文或其他外語，請精準翻譯為自然專業之繁體中文。",
-                    "【最高鐵律：反幻覺與零 AI 痕跡】",
-                    "1. 100% 忠實根據提供的錄音解析、照片辨識與文字筆記撰寫；絕對禁止杜撰素材中未提及的議題、部門、人名、日期或法規（如 HACCP、ISO22000 等，若錄音沒提到就絕不可寫）。",
-                    "2. 若素材為教育訓練、講座或課程，請將課程核心架構、實務案例、重點結論與課後應用建議自然對應至各章節；若無實質交辦事項，行動方案陣列可留空或僅列課後實作項目。",
-                    "3. 絕對禁止出現任何機器人開場白、結語或自我指稱，絕對禁止使用任何 Markdown 符號（**、*、#、---、```）與 Emoji。",
-                    "4. 嚴格依照指定的 JSON Schema 輸出結構化資料。"
+                    "【最高鐵律：反幻覺、多模態圖文整合與零 AI 痕跡】",
+                    "1. 100% 忠實根據提供的錄音解析、照片辨識與文字筆記撰寫；絕對禁止杜撰素材中未提及的議題、部門、人名、日期或法規。",
+                    "2. 【名片自動整合】：若照片中包含名片，務必將名片上的「公司、姓名、職稱」自動合併補齊至 meetingInfo.attendees（出席人員），並將完整聯絡資訊填入 businessCards 陣列。",
+                    "3. 【現場／廠房／環境／合照照片整理】：若素材包含會議地點環境、廠房設備、產品或人員合照，請在內文適度記錄現場訪視／交流實況，並於 photoCaptions 陣列中為每一張上傳照片提供對應的 fileName、category（名片／廠房環境／人員合照／白板簡報／其他）與正式企業公文圖說（caption）。",
+                    "4. 絕對禁止出現任何機器人開場白、結語或自我指稱，絕對禁止使用任何 Markdown 符號（**、*、#、---、```）與 Emoji。",
+                    "5. 嚴格依照指定的 JSON Schema 輸出結構化資料。"
                 ].join("\n");
 
                 let finalPrompt = "請完全忠實依據以下基本資料與所有素材解析內容，整合產出一份完整、結構嚴謹的正式公文級記錄：\n\n";
@@ -2284,6 +2419,14 @@
                 finalPrompt += "- 記錄人員：" + meta.recorder + "\n";
                 finalPrompt += "- 出席人員：" + meta.attendees + "\n\n";
 
+                if (imageFiles.length > 0) {
+                    finalPrompt += "【本次上傳之照片檔名清單（請於 photoCaptions 依原檔名產出分類與圖說）】\n";
+                    imageFiles.forEach((img, idx) => {
+                        finalPrompt += (idx + 1) + ". " + img.name + "\n";
+                    });
+                    finalPrompt += "\n";
+                }
+
                 if (rawNotes) {
                     finalPrompt += "【文字逐字稿／筆記】\n" + rawNotes + "\n\n";
                 }
@@ -2293,7 +2436,7 @@
                 });
 
                 if (extractedSectionsText) {
-                    finalPrompt += "【各分段錄音與白板照片完整解析內容】\n" + extractedSectionsText + "\n";
+                    finalPrompt += "【各分段錄音與照片／名片完整解析內容】\n" + extractedSectionsText + "\n";
                 }
 
                 const finalUserParts = [{ text: finalPrompt }];
@@ -2369,6 +2512,33 @@
                             type: "ARRAY",
                             items: { type: "STRING" },
                             description: "伍、臨時動議、補充事項與後續安排"
+                        },
+                        businessCards: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    company: { type: "STRING", description: "公司或機構名稱" },
+                                    name: { type: "STRING", description: "姓名" },
+                                    title: { type: "STRING", description: "職稱／部門" },
+                                    contact: { type: "STRING", description: "電話、手機、Email 或地址等聯絡資訊" }
+                                },
+                                required: ["name"]
+                            },
+                            description: "從名片照片中自動擷取之與會人員聯絡資訊（無名片時為空陣列）"
+                        },
+                        photoCaptions: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    fileName: { type: "STRING", description: "對應上傳照片之原始檔名" },
+                                    category: { type: "STRING", description: "分類：名片、廠房環境、人員合照、白板簡報、其他" },
+                                    caption: { type: "STRING", description: "正式企業公文風格之照片說明文字" }
+                                },
+                                required: ["fileName", "category", "caption"]
+                            },
+                            description: "各張上傳照片之分類與正式圖說"
                         }
                     },
                     required: ["documentTitle", "meetingInfo", "executiveSummary", "agendaDiscussions", "resolutions", "actionItems", "nextMeetingAndOthers"]
@@ -2393,7 +2563,7 @@
                 finalUsedModel = finalRes.usedModel;
 
                 const parsed = JSON.parse(finalRes.text);
-                renderCorporateDocument(parsed);
+                renderCorporateDocument(parsed, imageFiles);
                 switchMobileTab('preview');
                 const modeNote = useMapReduce ? '（已完成全部分段解析與總彙整）' : '';
                 showToast('正式記錄已生成完畢！' + modeNote + ' [' + finalUsedModel + ']', 'success');
@@ -2440,7 +2610,7 @@
             return clean.trim();
         }
 
-        function renderCorporateDocument(data) {
+        function renderCorporateDocument(data, uploadedImages = []) {
             const title = sanitizeCorporateText(data.documentTitle || el.metaTitle.value || '會議記錄');
             const info = data.meetingInfo || {};
             const summaryList = Array.isArray(data.executiveSummary) ? data.executiveSummary : [];
@@ -2448,6 +2618,8 @@
             const resolutions = Array.isArray(data.resolutions) ? data.resolutions : [];
             const actions = Array.isArray(data.actionItems) ? data.actionItems : [];
             const others = Array.isArray(data.nextMeetingAndOthers) ? data.nextMeetingAndOthers : [];
+            const businessCards = Array.isArray(data.businessCards) ? data.businessCards : [];
+            const photoCaptions = Array.isArray(data.photoCaptions) ? data.photoCaptions : [];
 
             let html = '<h1>' + escapeHtml(title) + '</h1>';
 
@@ -2550,6 +2722,80 @@
                 html += '<p class="level-2">一、無。</p>';
             }
 
+            let appendixIdx = 5;
+            const APPENDIX_NUMS = ['壹', '貳', '參', '肆', '伍', '陸', '柒', '捌'];
+
+            if (businessCards.length > 0) {
+                html += '<p class="level-1">' + APPENDIX_NUMS[appendixIdx++] + '、與會人員名片聯絡資訊</p>';
+                html +=
+                    '<table><thead><tr>' +
+                        '<th style="width: 24%;">公司／機構</th>' +
+                        '<th style="width: 16%;">姓名</th>' +
+                        '<th style="width: 20%;">職稱／部門</th>' +
+                        '<th style="width: 40%;">聯絡資訊（電話／Email／地址）</th>' +
+                    '</tr></thead><tbody>';
+                businessCards.forEach((card) => {
+                    html +=
+                        '<tr>' +
+                            '<td>' + escapeHtml(sanitizeCorporateText(card.company || '—')) + '</td>' +
+                            '<td>' + escapeHtml(sanitizeCorporateText(card.name || '—')) + '</td>' +
+                            '<td>' + escapeHtml(sanitizeCorporateText(card.title || '—')) + '</td>' +
+                            '<td>' + escapeHtml(sanitizeCorporateText(card.contact || '—')) + '</td>' +
+                        '</tr>';
+                });
+                html += '</tbody></table>';
+            }
+
+            const shouldEmbedPhotos = el.chkEmbedPhotosInDoc && el.chkEmbedPhotosInDoc.checked;
+            if (shouldEmbedPhotos && Array.isArray(uploadedImages) && uploadedImages.length > 0) {
+                const captionByFile = new Map();
+                photoCaptions.forEach((pc) => {
+                    if (pc && pc.fileName) captionByFile.set(pc.fileName.trim(), pc);
+                });
+
+                const displayPhotos = [];
+                uploadedImages.forEach((img, idx) => {
+                    if (!img.docThumbDataUrl) return;
+                    const matched = captionByFile.get(img.name) || photoCaptions[idx] || null;
+                    const category = matched && matched.category ? sanitizeCorporateText(matched.category) : '現場紀錄';
+                    if (category.includes('名片') && businessCards.length > 0) return;
+                    const captionText = matched && matched.caption
+                        ? sanitizeCorporateText(matched.caption)
+                        : ('現場紀錄照片（' + img.name + '）');
+                    displayPhotos.push({
+                        src: img.docThumbDataUrl,
+                        category,
+                        caption: captionText
+                    });
+                });
+
+                if (displayPhotos.length > 0) {
+                    html += '<p class="level-1">' + APPENDIX_NUMS[appendixIdx++] + '、現場與廠房紀實照片</p>';
+                    html += '<table class="photo-appendix-table"><tbody>';
+                    for (let i = 0; i < displayPhotos.length; i += 2) {
+                        const left = displayPhotos[i];
+                        const right = displayPhotos[i + 1];
+                        html += '<tr>';
+                        html +=
+                            '<td style="width: 50%;">' +
+                                '<img src="' + left.src + '" width="260" alt="' + escapeHtml(left.caption) + '">' +
+                                '<p class="photo-caption">圖 ' + (i + 1) + '（' + escapeHtml(left.category) + '）：' + escapeHtml(left.caption) + '</p>' +
+                            '</td>';
+                        if (right) {
+                            html +=
+                                '<td style="width: 50%;">' +
+                                    '<img src="' + right.src + '" width="260" alt="' + escapeHtml(right.caption) + '">' +
+                                    '<p class="photo-caption">圖 ' + (i + 2) + '（' + escapeHtml(right.category) + '）：' + escapeHtml(right.caption) + '</p>' +
+                                '</td>';
+                        } else {
+                            html += '<td style="width: 50%;"></td>';
+                        }
+                        html += '</tr>';
+                    }
+                    html += '</tbody></table>';
+                }
+            }
+
             el.corporateDocCanvas.innerHTML = html;
             runZeroAiTraceAudit();
         }
@@ -2597,6 +2843,9 @@
                 'table { width: 100%; border-collapse: collapse; margin-top: 8pt; margin-bottom: 12pt; font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; color: #000000; }' +
                 'th, td { border: 1pt solid #000000; padding: 5pt 6pt; vertical-align: top; font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; color: #000000; }' +
                 'th { font-weight: bold; background-color: #f2f2f2; text-align: left; }' +
+                'table.photo-appendix-table td { text-align: center; padding: 8pt; }' +
+                'table.photo-appendix-table img { max-width: 100%; height: auto; }' +
+                'p.photo-caption { font-size: 11pt; text-align: left; margin-top: 4pt; line-height: 1.4; }' +
                 '</style></head><body>' + docInnerHtml + '</body></html>';
         }
 
@@ -2884,7 +3133,17 @@
         // ============================================================
         function bindEvents() {
             el.dropZone.addEventListener('click', () => el.fileInput.click());
+            el.btnPickAudioFiles.addEventListener('click', () => el.fileInputAudio.click());
+            el.btnPickPhotos.addEventListener('click', () => el.fileInputPhotos.click());
             el.fileInput.addEventListener('change', (e) => {
+                handleIncomingFiles(e.target.files, false);
+                e.target.value = '';
+            });
+            el.fileInputAudio.addEventListener('change', (e) => {
+                handleIncomingFiles(e.target.files, false);
+                e.target.value = '';
+            });
+            el.fileInputPhotos.addEventListener('change', (e) => {
                 handleIncomingFiles(e.target.files, false);
                 e.target.value = '';
             });
