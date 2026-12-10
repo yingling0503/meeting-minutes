@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.5</title>
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.6</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Identity Services (OAuth 2.0 for Google Drive API) -->
@@ -225,10 +225,10 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v2.5 WebM-Fix
+                            v2.6 忠實解析版
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">無限時長分段解析 · WebM強制轉WAV · 邊錄邊拍白板</p>
+                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">零腦補反幻覺 · 音檔試聽核對 · 無限時長分段解析</p>
                 </div>
             </div>
 
@@ -283,7 +283,7 @@
                 <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center">1</span>
-                        <h2 class="font-bold text-slate-800 text-sm sm:text-base">會議基本資訊</h2>
+                        <h2 class="font-bold text-slate-800 text-sm sm:text-base">會議 / 課程基本資訊</h2>
                     </div>
                     <button id="btnLoadSample" type="button" class="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline px-2 py-1 rounded-lg cursor-pointer">
                         載入顧問範例
@@ -292,45 +292,46 @@
 
                 <div class="p-5 space-y-3.5">
                     <div>
-                        <label for="metaTitle" class="block text-xs font-semibold text-slate-600 mb-1">會議名稱 / 主題 <span class="text-rose-500">*</span></label>
-                        <input id="metaTitle" type="text" placeholder="例如：2026 Q4 食品包材永續轉型與跨國供應鏈協調會議" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        <label for="metaTitle" class="block text-xs font-semibold text-slate-600 mb-1">會議 / 課程名稱與主題 <span class="text-rose-500">*</span></label>
+                        <input id="metaTitle" type="text" placeholder="例如：工研院 AI 庫存管理實務課程 / Q4 跨部門協調會議" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label for="metaDate" class="block text-xs font-semibold text-slate-600 mb-1">會議日期與時間</label>
-                            <input id="metaDate" type="text" placeholder="2026年12月09日 14:00-16:00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            <label for="metaDate" class="block text-xs font-semibold text-slate-600 mb-1">日期與時間</label>
+                            <input id="metaDate" type="text" placeholder="2026年12月10日 09:30-12:00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
                         </div>
                         <div>
                             <label for="metaLocation" class="block text-xs font-semibold text-slate-600 mb-1">地點 / 會議室</label>
-                            <input id="metaLocation" type="text" placeholder="總公司三樓會議室 / Teams 線上" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            <input id="metaLocation" type="text" placeholder="工研院教室 / 總公司會議室 / 線上" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label for="metaChair" class="block text-xs font-semibold text-slate-600 mb-1">會議主席</label>
-                            <input id="metaChair" type="text" placeholder="例如：陳總經理" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            <label for="metaChair" class="block text-xs font-semibold text-slate-600 mb-1">會議主席 / 講師</label>
+                            <input id="metaChair" type="text" placeholder="例如：陳總經理 / 王講師" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
                         </div>
                         <div>
                             <label for="metaRecorder" class="block text-xs font-semibold text-slate-600 mb-1">記錄人員</label>
-                            <input id="metaRecorder" type="text" placeholder="例如：劉瑩鈴 顧問" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            <input id="metaRecorder" type="text" placeholder="例如：劉瑩鈴" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
                         </div>
                     </div>
 
                     <div>
                         <label for="metaAttendees" class="block text-xs font-semibold text-slate-600 mb-1">出席 / 列席人員</label>
-                        <input id="metaAttendees" type="text" placeholder="例如：品保部林協理、採購部王經理、日本合作廠山田課長" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        <input id="metaAttendees" type="text" placeholder="例如：品保部林協理、採購部王經理（若為課程可填學員或留空）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         <div>
-                            <label for="metaIndustry" class="block text-xs font-semibold text-slate-600 mb-1">產業專業術語領域</label>
+                            <label for="metaIndustry" class="block text-xs font-semibold text-slate-600 mb-1">專業領域（僅供聽寫校詞，不腦補）</label>
                             <select id="metaIndustry" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                                <option value="食品業與紙製品製造業（含HACCP、ISO22000、FSC紙材、包材法規、食安品管）">食品業 / 紙製品產業顧問</option>
-                                <option value="跨國製造與供應鏈管理（含SOP、交期、品保、貿易條款、ESG）">跨國專案 / 供應鏈管理</option>
+                                <option value="不指定特定產業（完全忠實依據錄音與圖片實際內容整理，絕不額外套用或編造未提及之產業術語）">不指定（100% 忠於錄音原意）</option>
+                                <option value="AI 應用、企業數位轉型、庫存管理、供應鏈預測與教育訓練課程">AI 應用 / 庫存管理 / 教育訓練課程</option>
                                 <option value="一般企業高階經營管理與跨部門營運會議">一般企業跨部門管理</option>
-                                <option value="科技研發與資訊系統專案開發">科技研發 / 數位轉型</option>
+                                <option value="跨國製造與供應鏈管理（僅於錄音提及時使用相關術語）">跨國專案 / 供應鏈管理</option>
+                                <option value="食品業與紙製品製造業（僅於錄音提及時使用 HACCP、ISO22000、FSC 等術語）">食品業 / 紙製品產業顧問</option>
                             </select>
                         </div>
                         <div>
@@ -353,7 +354,7 @@
                         <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center">2</span>
                         <h2 class="font-bold text-slate-800 text-sm sm:text-base">多模態會議素材</h2>
                     </div>
-                    <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">WebM 強制轉 WAV</span>
+                    <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">支援試聽核對</span>
                 </div>
 
                 <div class="p-5 space-y-4">
@@ -364,7 +365,7 @@
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                         </div>
                         <p class="text-sm font-semibold text-slate-700">方案 A：上傳手機語音備忘錄 / 影片 / 照片 / PDF</p>
-                        <p class="text-xs text-slate-500 mt-1">支援 MP3/M4A/WAV/WebM（最高 2GB）、MP4 影片與白板照；多檔自動分段解析，WebM 自動轉標準 WAV 防失敗</p>
+                        <p class="text-xs text-slate-500 mt-1">支援 MP3/M4A/WAV/WebM（最高 2GB）、MP4 影片與白板照；上傳後可點 ▶ 試聽確認音檔內容</p>
                     </div>
 
                     <!-- 方案 B -->
@@ -409,7 +410,7 @@
                                 <button id="btnClearFiles" type="button" class="text-xs text-rose-600 hover:underline cursor-pointer">清除全部檔案</button>
                             </div>
                         </div>
-                        <div id="fileList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                        <div id="fileList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
                     </div>
 
                     <!-- 會議逐字稿 / 筆記文字框 -->
@@ -421,19 +422,19 @@
                                 <button id="btnClearNotes" type="button" class="text-[11px] font-semibold text-rose-600 hover:text-rose-800 hover:underline cursor-pointer">一鍵清空</button>
                             </div>
                         </div>
-                        <textarea id="rawNotes" rows="6" placeholder="可直接貼上 Zoom/Teams 逐字稿、外語會議紀錄草稿、白板文字抄錄，或交代 AI 需特別強調的決議與追蹤事項..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-y transition"></textarea>
+                        <textarea id="rawNotes" rows="5" placeholder="可直接貼上逐字稿、課程重點或補充備註（若全部在錄音檔與簡報照片裡，此欄留空即可）..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-y transition"></textarea>
                     </div>
 
                     <!-- 規格保障清單 -->
                     <div class="p-3.5 rounded-xl bg-navy-50 border border-navy-100 text-xs text-navy-800 space-y-1.5">
                         <div class="font-bold flex items-center gap-1.5 text-navy-900">
                             <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            免費無限時長 Map-Reduce 引擎 ＋ WebM 強制轉 WAV
+                            v2.6 反幻覺忠實引擎 ＋ WebM 強制轉 WAV
                         </div>
                         <div class="grid grid-cols-2 gap-1.5 text-[11px] text-navy-700 pt-0.5">
                             <span>• 字型：微軟正黑體 14pt</span>
-                            <span>• 字色：純黑 (#000000)</span>
-                            <span>• 音訊：WebM 一律轉標準 WAV</span>
+                            <span>• 內容：100% 忠於錄音不腦補</span>
+                            <span>• 音訊：內建試聽＋自動轉 WAV</span>
                             <span>• 容錯：斷點快取＋自動備援</span>
                         </div>
                     </div>
@@ -515,7 +516,7 @@
                         <tbody>
                             <tr>
                                 <th style="width: 20%;">會議名稱</th>
-                                <td colspan="3">（請於左側輸入會議資訊與素材，並點擊「啟動 AI 生成企業級會議記錄」）</td>
+                                <td colspan="3">（請於左側輸入會議或課程資訊與素材，並點擊「啟動 AI 生成企業級會議記錄」）</td>
                             </tr>
                             <tr>
                                 <th style="width: 20%;">會議時間</th>
@@ -537,35 +538,11 @@
                     </table>
 
                     <p class="level-1">壹、會議摘要</p>
-                    <p class="level-2">本系統專為企業顧問、跨部門團隊及跨國專案設計，產出之文件皆嚴格遵循企業正式公文規範：全面採用微軟正黑體 14pt、純黑字色（#000000）及標準中式階層編號，並自動消除所有 AI 對話痕跡與非正式符號。</p>
+                    <p class="level-2">本系統專為企業顧問、跨部門團隊、跨國專案及進修課程設計，產出之文件皆嚴格遵循企業正式公文規範：全面採用微軟正黑體 14pt、純黑字色（#000000）及標準中式階層編號，並自動消除所有 AI 對話痕跡與非正式符號。</p>
 
                     <p class="level-1">貳、議題討論重點</p>
-                    <p class="level-2">一、內建免費無限時長 Map-Reduce 引擎與 WebM 強制轉 WAV：不論系統將 WebM 辨識為音訊或影片，皆一律在瀏覽器內自動轉檔為標準 WAV 再送給 AI，徹底杜絕轉碼失敗。</p>
-                    <p class="level-2">二、若原始素材包含英語、日語或其他外語對話，系統將依據所選設定精準翻譯為台灣企業正式商務用語。</p>
-
-                    <p class="level-1">參、決議事項</p>
-                    <p class="level-2">一、生成完成後，您可直接於本公文紙張內點擊文字進行即時編修。</p>
-                    <p class="level-2">二、確認定稿後，可一鍵匯出為標準微軟正黑體 14pt 格式之 Word（.doc）檔案、列印為 PDF 或直傳歸檔至個人 Google 雲端硬碟。</p>
-
-                    <p class="level-1">肆、行動方案與追蹤事項</p>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="width: 10%;">項次</th>
-                                <th style="width: 44%;">執行項目與內容</th>
-                                <th style="width: 22%;">負責部門/人員</th>
-                                <th style="width: 24%;">預計完成日</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>1</td>
-                                <td>載入左側「顧問範例」或上傳實際會議素材進行測試</td>
-                                <td>記錄人員</td>
-                                <td>即時</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <p class="level-2">一、v2.6 新增「100% 忠於錄音原意」反幻覺機制，絕不將未提及的預設產業術語或法規強加於紀錄中。</p>
+                    <p class="level-2">二、已載入之音檔可直接於素材清單點擊試聽，確認檔案正確無誤後再進行分段解析與總彙整。</p>
                 </div>
             </div>
         </section>
@@ -575,7 +552,7 @@
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="font-medium text-slate-600">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v2.5 · WebM-Fix Map-Reduce &amp; Direct Google Drive</p>
+            <p class="text-slate-400">專業會議記錄產生器 v2.6 · Anti-Hallucination &amp; Audio Preview</p>
         </div>
     </footer>
 
@@ -640,7 +617,7 @@
                         <input id="inputCustomApiKey" type="password" placeholder="貼上 AQ. 或 AIzaSy 開頭的 Gemini API Key" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                         <button id="btnToggleApiKeyVis" type="button" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">顯示</button>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1">支援免費版 API Key，v2.5 自動分段解析並強制將 WebM 轉為標準 WAV 以防 AI 轉碼失敗。</p>
+                    <p class="text-[11px] text-slate-500 mt-1">支援免費版 API Key，自動分段解析並強制將 WebM 轉為標準 WAV。</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -744,6 +721,9 @@
 
             cameraStream: null,
             cameraFacingMode: 'environment',
+
+            previewAudio: null,
+            playingFileId: null,
 
             firebaseReady: false,
             db: null,
@@ -1023,6 +1003,46 @@
         }
 
         // ============================================================
+        // 3.6 音檔快速試聽控制
+        // ============================================================
+        function stopAudioPreview() {
+            if (state.previewAudio) {
+                state.previewAudio.pause();
+                if (state.previewAudio.src) URL.revokeObjectURL(state.previewAudio.src);
+                state.previewAudio = null;
+            }
+            state.playingFileId = null;
+        }
+
+        function toggleAudioPreview(fileItem) {
+            if (state.playingFileId === fileItem.id) {
+                stopAudioPreview();
+                renderAttachedFiles();
+                return;
+            }
+            stopAudioPreview();
+            try {
+                const url = URL.createObjectURL(fileItem.fileObj);
+                const audio = new Audio(url);
+                state.previewAudio = audio;
+                state.playingFileId = fileItem.id;
+                audio.onended = () => {
+                    stopAudioPreview();
+                    renderAttachedFiles();
+                };
+                audio.onerror = () => {
+                    showToast('此音檔無法於瀏覽器直接試聽。', 'warning');
+                    stopAudioPreview();
+                    renderAttachedFiles();
+                };
+                audio.play();
+                renderAttachedFiles();
+            } catch (err) {
+                showToast('音檔播放啟動失敗。', 'warning');
+            }
+        }
+
+        // ============================================================
         // 4. Google Identity Services & Drive API v3 斷點續傳引擎
         // ============================================================
         function isDriveTokenValid() {
@@ -1290,7 +1310,7 @@
         }
 
         // ============================================================
-        // 5. Gemini Files API 大檔直傳 (淨化 MIME + 失敗代碼回報)
+        // 5. Gemini Files API 大檔直傳
         // ============================================================
         async function uploadToGeminiFilesApi(fileObj, mimeType, fileName, apiKey, onProgress) {
             const safeMime = cleanMimeType(mimeType);
@@ -1385,7 +1405,6 @@
 
         function inferMimeType(file) {
             const ext = (file.name.split('.').pop() || '').toLowerCase();
-            // 修正 Windows 將 .webm 錄音誤判為 video/webm 的問題
             if (ext === 'webm') return 'audio/webm';
             if (file.type) return cleanMimeType(file.type);
             const map = {
@@ -1475,7 +1494,8 @@
             state.attachedFiles.forEach((f) => {
                 let badgeLabel = '檔案';
                 let badgeClass = 'bg-slate-100 text-slate-700';
-                if (f.mimeType.startsWith('audio/')) { badgeLabel = '錄音'; badgeClass = 'bg-rose-100 text-rose-700'; }
+                const isAudio = f.mimeType.startsWith('audio/');
+                if (isAudio) { badgeLabel = '錄音'; badgeClass = 'bg-rose-100 text-rose-700'; }
                 else if (f.mimeType.startsWith('image/')) { badgeLabel = '白板/圖檔'; badgeClass = 'bg-blue-100 text-blue-700'; }
                 else if (f.mimeType.startsWith('video/')) { badgeLabel = '錄影'; badgeClass = 'bg-purple-100 text-purple-700'; }
                 else if (f.mimeType === 'application/pdf') { badgeLabel = 'PDF'; badgeClass = 'bg-amber-100 text-amber-800'; }
@@ -1496,6 +1516,11 @@
                     ? '<span class="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">AI已解析</span>'
                     : '';
 
+                const isPlaying = state.playingFileId === f.id;
+                const playBtnHtml = isAudio
+                    ? '<button type="button" class="play-audio px-2 py-0.5 rounded-md font-bold text-[10px] cursor-pointer ' + (isPlaying ? 'bg-rose-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100') + '" title="試聽確認音檔">' + (isPlaying ? '■ 停止' : '▶ 試聽') + '</button>'
+                    : '';
+
                 const row = document.createElement('div');
                 row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs';
                 row.innerHTML =
@@ -1505,6 +1530,7 @@
                         '<span class="text-slate-400 shrink-0">(' + formatBytes(f.size) + ')</span>' +
                     '</div>' +
                     '<div class="flex items-center gap-1.5 shrink-0">' +
+                        playBtnHtml +
                         parsedBadgeHtml +
                         driveBadgeHtml +
                         '<button type="button" class="remove-file p-1 text-slate-400 hover:text-rose-600 cursor-pointer" title="移除">' +
@@ -1512,6 +1538,10 @@
                         '</button>' +
                     '</div>';
 
+                const playBtn = row.querySelector('.play-audio');
+                if (playBtn) {
+                    playBtn.addEventListener('click', () => toggleAudioPreview(f));
+                }
                 const retryBtn = row.querySelector('.retry-drive');
                 if (retryBtn) {
                     retryBtn.addEventListener('click', async () => {
@@ -1524,6 +1554,7 @@
                     });
                 }
                 row.querySelector('.remove-file').addEventListener('click', () => {
+                    if (state.playingFileId === f.id) stopAudioPreview();
                     state.attachedFiles = state.attachedFiles.filter(item => item.id !== f.id);
                     renderAttachedFiles();
                 });
@@ -1543,7 +1574,6 @@
                     el.wakeLockBadge.textContent = '請手動保持螢幕亮起';
                 }
             } catch (err) {
-                console.warn('Wake Lock error:', err);
                 el.wakeLockBadge.textContent = '省電模式限制防休眠';
             }
         }
@@ -1764,7 +1794,7 @@
         }
 
         // ============================================================
-        // 7. Gemini Map-Reduce 免費無限時長引擎 (WebM 強制轉 WAV)
+        // 7. Gemini Map-Reduce 免費無限時長引擎 (反幻覺＋WebM 轉 WAV)
         // ============================================================
         async function fetchWithBackoff(url, options, maxRetries = 2) {
             let delay = 2000;
@@ -1839,13 +1869,11 @@
         async function ensureBinaryUploadedForAi(mf, apiKey, labelPrefix, basePct) {
             const safeMime = cleanMimeType(mf.mimeType);
 
-            // 1. 小張白板／簡報圖片直接 inline base64
             if (safeMime.startsWith('image/') && mf.size <= INLINE_IMAGE_MAX_BYTES) {
                 const base64Data = await readFileAsBase64(mf.fileObj);
                 return { inlineData: { mimeType: safeMime, data: base64Data } };
             }
 
-            // 2. 若已成功上傳過 Gemini Files API，直接沿用 URI
             if (mf.geminiFileUri && mf.geminiApiKeyUsed === apiKey) {
                 return { fileData: { mimeType: mf.geminiMimeType || safeMime, fileUri: mf.geminiFileUri } };
             }
@@ -1854,7 +1882,6 @@
             let targetMime = safeMime;
             let targetName = mf.name;
 
-            // 3. 無論系統標記成 audio/webm 或 video/webm，凡是 .webm 檔案一律先轉 16kHz Mono 標準 WAV
             const isWebmFile = safeMime.includes('webm') || targetName.toLowerCase().endsWith('.webm');
             if (isWebmFile) {
                 try {
@@ -1864,19 +1891,16 @@
                     targetName = targetFile.name;
                 } catch (convErr) {
                     console.warn('WebM auto-transcode failed:', convErr);
-                    // 若瀏覽器無法解碼，至少強制修正 MIME 為 audio/webm 避免誤送 video/webm
                     targetMime = 'audio/webm';
                 }
             }
 
-            // 4. 若為 <= 10MB 的 WAV 音訊，直接 inline 傳送（免去 Gemini 伺服器轉碼等待與 FAILED 風險）
             if (targetMime === 'audio/wav' && targetFile.size <= INLINE_AUDIO_MAX_BYTES) {
                 setGenerateProgress(labelPrefix + ' · 正在傳送標準 WAV 音訊...', basePct);
                 const base64Audio = await readFileAsBase64(targetFile);
                 return { inlineData: { mimeType: targetMime, data: base64Audio } };
             }
 
-            // 5. 大檔走 Gemini Files API 串流上傳；若仍遇 FAILED，嘗試強制轉 WAV 重試一次
             try {
                 const uploaded = await uploadToGeminiFilesApi(
                     targetFile,
@@ -1945,9 +1969,9 @@
 
             try {
                 const meta = {
-                    title: el.metaTitle.value.trim() || '企業跨部門會議記錄',
-                    date: el.metaDate.value.trim() || '依會議實際時間',
-                    location: el.metaLocation.value.trim() || '依會議通知',
+                    title: el.metaTitle.value.trim() || '會議／課程重點記錄',
+                    date: el.metaDate.value.trim() || '依實際時間',
+                    location: el.metaLocation.value.trim() || '依實際地點',
                     chair: el.metaChair.value.trim() || '待確認',
                     recorder: el.metaRecorder.value.trim() || '待確認',
                     attendees: el.metaAttendees.value.trim() || '依簽到表',
@@ -1970,11 +1994,13 @@
                     let completedSteps = 0;
 
                     const mapSystemPrompt = [
-                        "你是專業會議紀錄分析師，專門負責將單一段落之會議錄音、影片、簡報或白板照片精準轉化為詳盡的結構化筆記。",
-                        "產業領域：" + meta.industry,
+                        "你是高精準度逐字聽寫與會議／課程紀錄分析師。",
+                        "領域校詞參考：" + meta.industry,
                         "語言要求：" + meta.language,
-                        "請完整保留所有發言重點、人名、部門、數據、日期、法規名詞、爭議點、初步共識與交辦事項，切勿遺漏細節，也勿自行杜撰。",
-                        "直接輸出純文字條列筆記，不要有任何客套開場白。"
+                        "【最高忠實原則】",
+                        "1. 100% 忠實依據音檔或圖片實際聽見／看見的內容整理，絕對禁止憑空編造、猜測或硬塞錄音裡沒說過的產業名詞、法規或決議。",
+                        "2. 若音檔內容是教育訓練課程、講座或簡報教學，請如實整理課程主題、講師核心概念、案例、公式與實作步驟。",
+                        "3. 完整保留所有人名、專有名詞、數據、日期與重要論點，直接輸出純文字條列筆記，不要客套開場白。"
                     ].join("\n");
 
                     for (let i = 0; i < heavyFiles.length; i++) {
@@ -1988,12 +2014,12 @@
                                 contents: [{
                                     role: "user",
                                     parts: [
-                                        { text: "請詳盡解析以下這一段會議素材（檔名：" + mf.name + "，會議主題：" + meta.title + "），整理出所有討論議題、關鍵數據、發言人立場、決議與行動事項：" },
+                                        { text: "請忠實且詳盡地聽寫並整理以下這一段影音素材（檔名：" + mf.name + "，主題：" + meta.title + "）的實際內容，不可遺漏重點，也絕不可自行杜撰音檔中沒說過的話：" },
                                         mediaPart
                                     ]
                                 }],
                                 systemInstruction: { parts: [{ text: mapSystemPrompt }] },
-                                generationConfig: { temperature: 0.15 }
+                                generationConfig: { temperature: 0.1 }
                             };
                             const mapRes = await callGeminiWithFallback(mapPayload, apiKey, label, stepPct);
                             mf.extractedSummary = mapRes.text.trim();
@@ -2019,7 +2045,7 @@
                         const unparsedInBatch = batch.filter(img => !img.extractedSummary);
                         if (unparsedInBatch.length > 0) {
                             const imgParts = [{
-                                text: "請完整辨識以下會議白板／簡報照片中的所有文字、表格數據、圖表結構與重點（會議主題：" + meta.title + "），忠實轉錄並整理重點："
+                                text: "請完整辨識以下白板／簡報照片中的所有文字、表格數據、圖表結構與重點（主題：" + meta.title + "），忠實轉錄並整理重點，不可憑空捏造："
                             }];
                             for (const img of batch) {
                                 imgParts.push(await ensureBinaryUploadedForAi(img, apiKey, label, stepPct));
@@ -2045,28 +2071,27 @@
                 }
 
                 const systemInstructionText = [
-                    "你是資深企業管理顧問與董事會等級秘書長，專精於產出極致嚴謹的企業級正式會議記錄。",
-                    "產業專業背景：" + meta.industry + "。請準確使用該產業專業術語與法規名稱。",
-                    "語言與翻譯要求：" + meta.language + "。若素材含英文、日文、越文、泰文等外語，必須精準翻譯為自然專業之商務公文用語，不可保留翻譯腔。",
-                    "【最高鐵律：零 AI 痕跡】",
-                    "1. 絕對禁止出現任何機器人開場白、結語或自我指稱（例如：『好的』、『這是一份為您整理的』、『根據您提供的錄音檔/照片』、『AI 摘要』、『希望對您有幫助』、『以下為會議內容』）。",
-                    "2. 絕對禁止使用任何 Markdown 語法符號（如 **、*、#、---、```）與任何 Emoji 表情符號。",
-                    "3. 內容必須完整整合所有分段錄音解析內容、白板圖表數據與逐字稿，去除重複、依邏輯重組為完整議題，不可只摘要前半段。",
-                    "4. 若部分欄位資訊於素材中未提及，請以正式公文措辭標示『待確認』或『無』，切勿憑空杜撰數據或人名。",
-                    "5. 嚴格依照指定的 JSON Schema 輸出結構化資料，文字精煉、邏輯嚴密、權責明確。"
+                    "你是資深企業管理顧問與董事會等級秘書長，專精於產出極致嚴謹且 100% 忠於事實的企業級正式會議／課程記錄。",
+                    "領域校詞參考：" + meta.industry + "（僅供同音字校對，絕不可將素材中未提及的法規或產業術語憑空編入紀錄）。",
+                    "語言與翻譯要求：" + meta.language + "。若素材含英文、日文或其他外語，請精準翻譯為自然專業之繁體中文。",
+                    "【最高鐵律：反幻覺與零 AI 痕跡】",
+                    "1. 100% 忠實根據提供的錄音解析、照片辨識與文字筆記撰寫；絕對禁止杜撰素材中未提及的議題、部門、人名、日期或法規（如 HACCP、ISO22000 等，若錄音沒提到就絕不可寫）。",
+                    "2. 若素材為教育訓練、講座或課程，請將課程核心架構、實務案例、重點結論與課後應用建議自然對應至各章節；若無實質交辦事項，行動方案陣列可留空或僅列課後實作項目。",
+                    "3. 絕對禁止出現任何機器人開場白、結語或自我指稱，絕對禁止使用任何 Markdown 符號（**、*、#、---、```）與 Emoji。",
+                    "4. 嚴格依照指定的 JSON Schema 輸出結構化資料。"
                 ].join("\n");
 
-                let finalPrompt = "請依據以下會議基本資料與所有會議素材內容，整合產出一份完整、結構嚴謹的正式企業公文級會議記錄：\n\n";
-                finalPrompt += "【會議基本資料】\n";
-                finalPrompt += "- 會議名稱：" + meta.title + "\n";
-                finalPrompt += "- 會議時間：" + meta.date + "\n";
-                finalPrompt += "- 會議地點：" + meta.location + "\n";
-                finalPrompt += "- 會議主席：" + meta.chair + "\n";
+                let finalPrompt = "請完全忠實依據以下基本資料與所有素材解析內容，整合產出一份完整、結構嚴謹的正式公文級記錄：\n\n";
+                finalPrompt += "【基本資料】\n";
+                finalPrompt += "- 主題名稱：" + meta.title + "\n";
+                finalPrompt += "- 時間：" + meta.date + "\n";
+                finalPrompt += "- 地點：" + meta.location + "\n";
+                finalPrompt += "- 主席／講師：" + meta.chair + "\n";
                 finalPrompt += "- 記錄人員：" + meta.recorder + "\n";
                 finalPrompt += "- 出席人員：" + meta.attendees + "\n\n";
 
                 if (rawNotes) {
-                    finalPrompt += "【文字逐字稿／會議筆記】\n" + rawNotes + "\n\n";
+                    finalPrompt += "【文字逐字稿／筆記】\n" + rawNotes + "\n\n";
                 }
 
                 state.attachedFiles.filter(f => f.kind === 'text').forEach((tf, idx) => {
@@ -2086,7 +2111,7 @@
                 const responseSchema = {
                     type: "OBJECT",
                     properties: {
-                        documentTitle: { type: "STRING", description: "正式公文標題，例如：2026 Q4 食品包材永續轉型會議記錄" },
+                        documentTitle: { type: "STRING", description: "正式標題（依素材實際主題命名）" },
                         meetingInfo: {
                             type: "OBJECT",
                             properties: {
@@ -2101,24 +2126,24 @@
                         executiveSummary: {
                             type: "ARRAY",
                             items: { type: "STRING" },
-                            description: "壹、會議緣起與核心摘要之條列重點（每項不須自帶編號，由前端統一編號）"
+                            description: "壹、核心摘要之條列重點（不含編號）"
                         },
                         agendaDiscussions: {
                             type: "ARRAY",
                             items: {
                                 type: "OBJECT",
                                 properties: {
-                                    topicTitle: { type: "STRING", description: "議題主標題（不含編號）" },
+                                    topicTitle: { type: "STRING", description: "議題或課程章節主標題（不含編號）" },
                                     points: {
                                         type: "ARRAY",
                                         items: {
                                             type: "OBJECT",
                                             properties: {
-                                                summary: { type: "STRING", description: "討論重點或跨國/白板數據內容（不含編號）" },
+                                                summary: { type: "STRING", description: "討論重點或課程核心內容（不含編號）" },
                                                 subPoints: {
                                                     type: "ARRAY",
                                                     items: { type: "STRING" },
-                                                    description: "細部補充說明或數據細節（不含編號）"
+                                                    description: "細部補充說明、案例或數據細節（不含編號）"
                                                 }
                                             },
                                             required: ["summary"]
@@ -2131,17 +2156,17 @@
                         resolutions: {
                             type: "ARRAY",
                             items: { type: "STRING" },
-                            description: "參、決議事項（明確且具執行力之最終決議，不含編號）"
+                            description: "參、決議事項或核心結論（不含編號）"
                         },
                         actionItems: {
                             type: "ARRAY",
                             items: {
                                 type: "OBJECT",
                                 properties: {
-                                    task: { type: "STRING", description: "具體行動任務與交付成果" },
+                                    task: { type: "STRING", description: "具體行動任務或課後應用項目" },
                                     owner: { type: "STRING", description: "負責人員或部門" },
                                     dueDate: { type: "STRING", description: "預計完成日期或里程碑" },
-                                    remarks: { type: "STRING", description: "檢核指標或備註" }
+                                    remarks: { type: "STRING", description: "備註" }
                                 },
                                 required: ["task", "owner", "dueDate"]
                             }
@@ -2149,7 +2174,7 @@
                         nextMeetingAndOthers: {
                             type: "ARRAY",
                             items: { type: "STRING" },
-                            description: "伍、臨時動議與下次會議安排（若無則填入單一項『本次會議無臨時動議。』）"
+                            description: "伍、臨時動議、補充事項與後續安排"
                         }
                     },
                     required: ["documentTitle", "meetingInfo", "executiveSummary", "agendaDiscussions", "resolutions", "actionItems", "nextMeetingAndOthers"]
@@ -2161,7 +2186,7 @@
                     generationConfig: {
                         responseMimeType: "application/json",
                         responseSchema: responseSchema,
-                        temperature: 0.2
+                        temperature: 0.15
                     }
                 };
 
@@ -2177,13 +2202,13 @@
                 renderCorporateDocument(parsed);
                 switchMobileTab('preview');
                 const modeNote = useMapReduce ? '（已完成全部分段解析與總彙整）' : '';
-                showToast('企業級正式會議記錄已生成完畢！' + modeNote + ' [' + finalUsedModel + ']', 'success');
+                showToast('正式記錄已生成完畢！' + modeNote + ' [' + finalUsedModel + ']', 'success');
 
             } catch (err) {
                 console.error('Generation error:', err);
                 const parsedCount = state.attachedFiles.filter(f => f.extractedSummary).length;
                 const cacheHint = parsedCount > 0 ? '（已完成解析的 ' + parsedCount + ' 個素材已自動保留快取，稍候數秒再按一次即可從斷點繼續！）' : '';
-                showToast((err.message || '會議記錄生成失敗') + cacheHint, 'error');
+                showToast((err.message || '記錄生成失敗') + cacheHint, 'error');
             } finally {
                 setGeneratingUi(false);
                 hideGenerateProgress();
@@ -2252,7 +2277,7 @@
                     '</tr>' +
                 '</tbody></table>';
 
-            html += '<p class="level-1">壹、會議緣起與核心摘要</p>';
+            html += '<p class="level-1">壹、核心摘要</p>';
             if (summaryList.length > 0) {
                 summaryList.forEach((item, idx) => {
                     const txt = sanitizeCorporateText(item);
@@ -2262,7 +2287,7 @@
                 html += '<p class="level-2">一、無。</p>';
             }
 
-            html += '<p class="level-1">貳、議題討論重點</p>';
+            html += '<p class="level-1">貳、議題討論與重點整理</p>';
             if (discussions.length > 0) {
                 discussions.forEach((topic, tIdx) => {
                     const topicTitle = sanitizeCorporateText(topic.topicTitle);
@@ -2283,17 +2308,17 @@
                     });
                 });
             } else {
-                html += '<p class="level-2">一、本次會議無額外討論紀錄。</p>';
+                html += '<p class="level-2">一、本次無額外討論紀錄。</p>';
             }
 
-            html += '<p class="level-1">參、決議事項</p>';
+            html += '<p class="level-1">參、決議與核心結論</p>';
             if (resolutions.length > 0) {
                 resolutions.forEach((res, idx) => {
                     const txt = sanitizeCorporateText(res);
                     if (txt) html += '<p class="level-2">' + toZhNum(idx) + '、' + escapeHtml(txt) + '</p>';
                 });
             } else {
-                html += '<p class="level-2">一、本次會議未形成書面決議事項。</p>';
+                html += '<p class="level-2">一、本次未形成額外書面決議事項。</p>';
             }
 
             html += '<p class="level-1">肆、行動方案與追蹤事項</p>';
@@ -2318,17 +2343,17 @@
                 });
                 html += '</tbody></table>';
             } else {
-                html += '<p class="level-2">一、本次會議無指派追蹤事項。</p>';
+                html += '<p class="level-2">一、本次無指派追蹤事項。</p>';
             }
 
-            html += '<p class="level-1">伍、臨時動議與下次會議安排</p>';
+            html += '<p class="level-1">伍、臨時動議與後續安排</p>';
             if (others.length > 0) {
                 others.forEach((o, idx) => {
                     const txt = sanitizeCorporateText(o);
                     if (txt) html += '<p class="level-2">' + toZhNum(idx) + '、' + escapeHtml(txt) + '</p>';
                 });
             } else {
-                html += '<p class="level-2">一、本次會議無臨時動議，散會。</p>';
+                html += '<p class="level-2">一、無。</p>';
             }
 
             el.corporateDocCanvas.innerHTML = html;
@@ -2609,7 +2634,7 @@
             el.metaChair.value = '林振華 副總經理';
             el.metaRecorder.value = '劉瑩鈴 企業顧問';
             el.metaAttendees.value = '品保部張協理、採購部陳經理、紙材研發組王組長、日本合作廠山田課長 (Yamada-san)';
-            el.metaIndustry.selectedIndex = 0;
+            el.metaIndustry.selectedIndex = 4;
             el.metaLanguage.selectedIndex = 0;
 
             el.rawNotes.value = [
@@ -2684,6 +2709,7 @@
             el.btnClearFiles.addEventListener('click', async () => {
                 const ok = await showConfirm('清除素材清單', '確定要移除目前已載入的所有素材嗎？');
                 if (!ok) return;
+                stopAudioPreview();
                 state.attachedFiles = [];
                 renderAttachedFiles();
             });
