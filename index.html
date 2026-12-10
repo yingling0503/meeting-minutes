@@ -244,7 +244,7 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v2.0 Drive Direct
+                            v2.1 Drive Direct
                         </span>
                     </div>
                     <p class="text-[11px] sm:text-xs text-slate-300 truncate">無限大檔直傳 · 邊錄邊拍白板 · 嚴格企業公文</p>
@@ -604,7 +604,7 @@
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="font-medium text-slate-600">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v2.0 · Direct Google Drive &amp; Gemini Files API</p>
+            <p class="text-slate-400">專業會議記錄產生器 v2.1 · Direct Google Drive &amp; Gemini Files API</p>
         </div>
     </footer>
 
@@ -667,10 +667,10 @@
                 <div>
                     <label for="inputCustomApiKey" class="block text-xs font-bold text-slate-700 mb-1.5">Gemini API Key <span class="text-rose-500">*</span></label>
                     <div class="flex gap-2">
-                        <input id="inputCustomApiKey" type="password" placeholder="貼上 AIzaSy 開頭的 Gemini API Key" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                        <input id="inputCustomApiKey" type="password" placeholder="貼上 AQ. 或 AIzaSy 開頭的 Gemini API Key" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                         <button id="btnToggleApiKeyVis" type="button" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">顯示</button>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1">用於 AI 解析逐字稿與大型音訊／影片（Files API 直傳）。</p>
+                    <p class="text-[11px] text-slate-500 mt-1">支援新版 AQ. 開頭與舊版 AIzaSy 開頭金鑰，用於 AI 解析逐字稿與大型音訊／影片。</p>
                 </div>
 
                 <!-- Gemini 模型選擇 -->
@@ -678,8 +678,8 @@
                     <div>
                         <label for="selectGeminiModel" class="block text-xs font-bold text-slate-700 mb-1.5">Gemini AI 模型</label>
                         <select id="selectGeminiModel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
-                            <option value="gemini-3-flash-preview">gemini-3-flash-preview（預設快速）</option>
-                            <option value="gemini-2.5-flash">gemini-2.5-flash（穩定多模態）</option>
+                            <option value="gemini-2.5-flash">gemini-2.5-flash（推薦·穩定多模態）</option>
+                            <option value="gemini-3-flash-preview">gemini-3-flash-preview（預覽快速）</option>
                             <option value="gemini-2.5-pro">gemini-2.5-pro（高階推理）</option>
                             <option value="custom">自訂模型名稱...</option>
                         </select>
@@ -737,6 +737,7 @@
 
         const SETTINGS_STORAGE_KEY = 'enterprise_meeting_v2_settings';
         const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+        const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com';
         const SEGMENT_DURATION_MS = 20 * 60 * 1000; // 每 20 分鐘自動切片
         const DRIVE_CHUNK_SIZE = 8 * 1024 * 1024;   // 8MB (256KB 之整數倍)
         const INLINE_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
@@ -745,10 +746,10 @@
         // 1. 全域應用程式狀態
         // ============================================================
         const state = {
-            attachedFiles: [],     // { id, name, mimeType, size, kind: 'text'|'binary', textData, fileObj, driveStatus, driveProgress, driveFileUrl }
+            attachedFiles: [],
             records: [],
             customApiKey: "",
-            geminiModel: "gemini-3-flash-preview",
+            geminiModel: "gemini-2.5-flash",
             customModelName: "",
             googleClientId: "",
             driveRootFolderName: "AI會議錄音與歸檔",
@@ -901,8 +902,8 @@
                 info: 'bg-navy-800 border-navy-600 text-white'
             };
             const toast = document.createElement('div');
-            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 translate-y-2 opacity-0 ${colorMap[type] || colorMap.info}`;
-            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            toast.className = 'pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 translate-y-2 opacity-0 ' + (colorMap[type] || colorMap.info);
+            toast.innerHTML = '<span>' + escapeHtml(message) + '</span>';
             el.toastContainer.appendChild(toast);
 
             requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
@@ -951,7 +952,7 @@
                 if (!raw) return;
                 const saved = JSON.parse(raw);
                 state.customApiKey = saved.customApiKey || "";
-                state.geminiModel = saved.geminiModel || "gemini-3-flash-preview";
+                state.geminiModel = saved.geminiModel || "gemini-2.5-flash";
                 state.customModelName = saved.customModelName || "";
                 state.googleClientId = saved.googleClientId || "";
                 state.driveRootFolderName = saved.driveRootFolderName || "AI會議錄音與歸檔";
@@ -978,7 +979,7 @@
             if (state.geminiModel === 'custom' && state.customModelName.trim()) {
                 return state.customModelName.trim();
             }
-            return state.geminiModel === 'custom' ? 'gemini-3-flash-preview' : state.geminiModel;
+            return state.geminiModel === 'custom' ? 'gemini-2.5-flash' : state.geminiModel;
         }
 
         function initDefaultDateTime() {
@@ -988,7 +989,7 @@
             const d = String(now.getDate()).padStart(2, '0');
             const hh = String(now.getHours()).padStart(2, '0');
             const mm = String(now.getMinutes()).padStart(2, '0');
-            el.metaDate.value = `${y}年${m}月${d}日 ${hh}:${mm}`;
+            el.metaDate.value = y + '年' + m + '月' + d + '日 ' + hh + ':' + mm;
         }
 
         // ============================================================
@@ -1057,7 +1058,7 @@
                 throw new Error('DRIVE_AUTH_EXPIRED');
             }
             const headers = new Headers(options.headers || {});
-            headers.set('Authorization', `Bearer ${state.driveAccessToken}`);
+            headers.set('Authorization', 'Bearer ' + state.driveAccessToken);
             const res = await fetch(url, { ...options, headers });
             if (res.status === 401) {
                 state.driveTokenExpiresAt = 0;
@@ -1066,17 +1067,17 @@
             }
             if (!res.ok) {
                 const errText = await res.text().catch(() => '');
-                throw new Error(`Google Drive API 錯誤 (${res.status}): ${errText.slice(0, 140)}`);
+                throw new Error('Google Drive API 錯誤 (' + res.status + '): ' + errText.slice(0, 140));
             }
             return res.json();
         }
 
         async function findOrCreateDriveFolder(folderName, parentId = null) {
             const safeName = folderName.replace(/'/g, "\\'");
-            let q = `name = '${safeName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
-            if (parentId) q += ` and '${parentId}' in parents`;
+            let q = "name = '" + safeName + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+            if (parentId) q += " and '" + parentId + "' in parents";
 
-            const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,webViewLink)&pageSize=5`;
+            const searchUrl = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name,webViewLink)&pageSize=5';
             const searchData = await driveApiFetchJson(searchUrl);
             if (searchData.files && searchData.files.length > 0) {
                 return searchData.files[0];
@@ -1104,7 +1105,7 @@
 
             const todayStr = new Date().toISOString().slice(0, 10);
             const rawTitle = sanitizeFileName(el.metaTitle.value.trim() || extractTitleFromDoc() || '未命名會議');
-            const meetingFolderName = `${todayStr}_${rawTitle.slice(0, 50)}`;
+            const meetingFolderName = todayStr + '_' + rawTitle.slice(0, 50);
 
             if (state.currentMeetingFolderId && state.currentMeetingFolderKey === meetingFolderName) {
                 return state.currentMeetingFolderId;
@@ -1113,7 +1114,7 @@
             const subFolder = await findOrCreateDriveFolder(meetingFolderName, state.driveRootFolderId);
             state.currentMeetingFolderId = subFolder.id;
             state.currentMeetingFolderKey = meetingFolderName;
-            state.currentMeetingFolderUrl = subFolder.webViewLink || `https://drive.google.com/drive/folders/${subFolder.id}`;
+            state.currentMeetingFolderUrl = subFolder.webViewLink || ('https://drive.google.com/drive/folders/' + subFolder.id);
             updateDriveAuthUi();
             return state.currentMeetingFolderId;
         }
@@ -1126,11 +1127,10 @@
             const folderId = await ensureCurrentMeetingFolder();
             const totalSize = fileOrBlob.size;
 
-            // 1. 初始化 Resumable Session
             const initRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink', {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${state.driveAccessToken}`,
+                    'Authorization': 'Bearer ' + state.driveAccessToken,
                     'Content-Type': 'application/json; charset=UTF-8',
                     'X-Upload-Content-Type': mimeType || 'application/octet-stream',
                     'X-Upload-Content-Length': String(totalSize)
@@ -1148,7 +1148,7 @@
             }
             if (!initRes.ok) {
                 const errText = await initRes.text().catch(() => '');
-                throw new Error(`無法建立雲端續傳任務 (${initRes.status}): ${errText.slice(0, 120)}`);
+                throw new Error('無法建立雲端續傳任務 (' + initRes.status + '): ' + errText.slice(0, 120));
             }
 
             const uploadUrl = initRes.headers.get('Location');
@@ -1160,7 +1160,6 @@
                 throw new Error('檔案大小為 0 bytes，無法上傳');
             }
 
-            // 2. 以 8MB 分塊透過 PUT + Content-Range 逐塊寫入
             let offset = 0;
             let finalFileResult = null;
 
@@ -1171,7 +1170,7 @@
                 const result = await new Promise((resolve, reject) => {
                     const xhr = new XMLHttpRequest();
                     xhr.open('PUT', uploadUrl, true);
-                    xhr.setRequestHeader('Content-Range', `bytes ${offset}-${end - 1}/${totalSize}`);
+                    xhr.setRequestHeader('Content-Range', 'bytes ' + offset + '-' + (end - 1) + '/' + totalSize);
 
                     xhr.upload.onprogress = (ev) => {
                         if (ev.lengthComputable && typeof onProgress === 'function') {
@@ -1192,7 +1191,7 @@
                         } else if (xhr.status === 401) {
                             reject(new Error('DRIVE_AUTH_EXPIRED'));
                         } else {
-                            reject(new Error(`分塊上傳失敗 (${xhr.status})`));
+                            reject(new Error('分塊上傳失敗 (' + xhr.status + ')'));
                         }
                     };
                     xhr.onerror = () => reject(new Error('網路中斷導致雲端上傳失敗'));
@@ -1225,12 +1224,12 @@
             try {
                 const res = await uploadFileToDriveResumable(att.fileObj, att.name, att.mimeType, (pct) => {
                     att.driveProgress = pct;
-                    const barEl = document.getElementById(`driveProg_${att.id}`);
-                    if (barEl) barEl.textContent = `上雲 ${pct}%`;
+                    const barEl = document.getElementById('driveProg_' + att.id);
+                    if (barEl) barEl.textContent = '上雲 ' + pct + '%';
                 });
                 att.driveStatus = 'done';
                 att.driveProgress = 100;
-                att.driveFileUrl = res?.webViewLink || state.currentMeetingFolderUrl;
+                att.driveFileUrl = (res && res.webViewLink) ? res.webViewLink : state.currentMeetingFolderUrl;
             } catch (err) {
                 console.error('Drive upload error:', err);
                 att.driveStatus = err.message === 'DRIVE_AUTH_EXPIRED' ? 'pending_auth' : 'error';
@@ -1251,7 +1250,7 @@
                     showToast('所有素材皆已備份至 Google 雲端硬碟。', 'info');
                     return;
                 }
-                showToast(`開始補傳 ${targets.length} 個素材至雲端硬碟...`, 'info');
+                showToast('開始補傳 ' + targets.length + ' 個素材至雲端硬碟...', 'info');
                 for (const att of targets) {
                     await uploadAttachmentToDrive(att);
                 }
@@ -1265,8 +1264,8 @@
         // 5. Gemini Files API 大檔直傳 (解除 18MB 限制)
         // ============================================================
         async function uploadToGeminiFilesApi(fileObj, mimeType, fileName, apiKey, onProgress) {
-            // 1. Start Resumable Session
-            const startRes = await fetch(`https://generativelanguage.googleapis.com/upload/v1beta/files?key=${encodeURIComponent(apiKey)}`, {
+            const startUrl = GEMINI_API_BASE + '/upload/v1beta/files?key=' + encodeURIComponent(apiKey);
+            const startRes = await fetch(startUrl, {
                 method: 'POST',
                 headers: {
                     'X-Goog-Upload-Protocol': 'resumable',
@@ -1280,7 +1279,7 @@
 
             if (!startRes.ok) {
                 const txt = await startRes.text().catch(() => '');
-                throw new Error(`Gemini Files API 啟動上傳失敗 (${startRes.status}): ${txt.slice(0, 120)}`);
+                throw new Error('Gemini Files API 啟動上傳失敗 (' + startRes.status + '): ' + txt.slice(0, 120));
             }
 
             const uploadUrl = startRes.headers.get('x-goog-upload-url');
@@ -1288,7 +1287,6 @@
                 throw new Error('未取得 Gemini Files API 上傳端點');
             }
 
-            // 2. Binary Stream Upload via XMLHttpRequest
             const uploadedInfo = await new Promise((resolve, reject) => {
                 const xhr = new XMLHttpRequest();
                 xhr.open('POST', uploadUrl, true);
@@ -1310,23 +1308,23 @@
                             reject(new Error('Gemini Files API 回應格式無法解析'));
                         }
                     } else {
-                        reject(new Error(`AI 檔案串流上傳失敗 (${xhr.status})`));
+                        reject(new Error('AI 檔案串流上傳失敗 (' + xhr.status + ')'));
                     }
                 };
                 xhr.onerror = () => reject(new Error('網路連線異常，AI 大檔上傳失敗'));
                 xhr.send(fileObj);
             });
 
-            // 3. Poll until ACTIVE (音訊/影片需要伺服器處理)
             let fileState = uploadedInfo.state;
             let currentInfo = uploadedInfo;
             let pollAttempts = 0;
 
             while (fileState === 'PROCESSING' && pollAttempts < 120) {
                 pollAttempts++;
-                setGenerateProgress(`AI 正在轉碼解析「${fileName}」...`, 100);
+                setGenerateProgress('AI 正在轉碼解析「' + fileName + '」...', 100);
                 await new Promise(r => setTimeout(r, 3000));
-                const checkRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/${currentInfo.name}?key=${encodeURIComponent(apiKey)}`);
+                const checkUrl = GEMINI_API_BASE + '/v1beta/' + currentInfo.name + '?key=' + encodeURIComponent(apiKey);
+                const checkRes = await fetch(checkUrl);
                 if (!checkRes.ok) continue;
                 const checkJson = await checkRes.json();
                 currentInfo = checkJson.file || checkJson;
@@ -1334,7 +1332,7 @@
             }
 
             if (fileState === 'FAILED') {
-                throw new Error(`AI 無法處理檔案「${fileName}」，請確認影音編碼格式是否正確。`);
+                throw new Error('AI 無法處理檔案「' + fileName + '」，請確認影音編碼格式是否正確。');
             }
 
             return {
@@ -1395,7 +1393,7 @@
                     }
                 } catch (err) {
                     console.error(err);
-                    showToast(`讀取檔案「${file.name}」失敗。`, 'error');
+                    showToast('讀取檔案「' + file.name + '」失敗。', 'error');
                 }
             }
         }
@@ -1447,30 +1445,30 @@
 
                 let driveBadgeHtml = '';
                 if (f.driveStatus === 'done') {
-                    driveBadgeHtml = `<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">已上雲</span>`;
+                    driveBadgeHtml = '<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">已上雲</span>';
                 } else if (f.driveStatus === 'uploading') {
-                    driveBadgeHtml = `<span id="driveProg_${f.id}" class="text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">上雲 ${f.driveProgress}%</span>`;
+                    driveBadgeHtml = '<span id="driveProg_' + f.id + '" class="text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">上雲 ' + f.driveProgress + '%</span>';
                 } else if (f.driveStatus === 'pending_auth' || f.driveStatus === 'error') {
-                    driveBadgeHtml = `<button type="button" class="retry-drive text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded cursor-pointer hover:bg-amber-100">待補傳</button>`;
+                    driveBadgeHtml = '<button type="button" class="retry-drive text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded cursor-pointer hover:bg-amber-100">待補傳</button>';
                 } else {
-                    driveBadgeHtml = `<span class="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">僅本機</span>`;
+                    driveBadgeHtml = '<span class="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">僅本機</span>';
                 }
 
                 const row = document.createElement('div');
                 row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs';
-                row.innerHTML = `
-                    <div class="flex items-center gap-2 min-w-0 flex-1">
-                        <span class="px-2 py-0.5 rounded-md font-bold shrink-0 ${badgeClass}">${badgeLabel}</span>
-                        <span class="font-medium text-slate-700 truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span>
-                        <span class="text-slate-400 shrink-0">(${formatBytes(f.size)})</span>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        ${driveBadgeHtml}
-                        <button type="button" class="remove-file p-1 text-slate-400 hover:text-rose-600 cursor-pointer" title="移除">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                        </button>
-                    </div>
-                `;
+                row.innerHTML =
+                    '<div class="flex items-center gap-2 min-w-0 flex-1">' +
+                        '<span class="px-2 py-0.5 rounded-md font-bold shrink-0 ' + badgeClass + '">' + badgeLabel + '</span>' +
+                        '<span class="font-medium text-slate-700 truncate" title="' + escapeHtml(f.name) + '">' + escapeHtml(f.name) + '</span>' +
+                        '<span class="text-slate-400 shrink-0">(' + formatBytes(f.size) + ')</span>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-1.5 shrink-0">' +
+                        driveBadgeHtml +
+                        '<button type="button" class="remove-file p-1 text-slate-400 hover:text-rose-600 cursor-pointer" title="移除">' +
+                            '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>' +
+                        '</button>' +
+                    '</div>';
+
                 const retryBtn = row.querySelector('.retry-drive');
                 if (retryBtn) {
                     retryBtn.addEventListener('click', async () => {
@@ -1516,7 +1514,6 @@
             el.wakeLockBadge.textContent = '';
         }
 
-        // 啟動單一獨立完整音訊切片
         function startRecorderSegment() {
             if (!state.activeStream) return;
             state.segmentIndex += 1;
@@ -1552,13 +1549,13 @@
 
             recorder.onstop = async () => {
                 const blob = new Blob(state.audioChunks, { type: actualMime });
-                const ext = actualMime.includes('mp4') || actualMime.includes('m4a') ? 'm4a' : 'webm';
+                const ext = (actualMime.includes('mp4') || actualMime.includes('m4a')) ? 'm4a' : 'webm';
                 const ts = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
                 const segLabel = String(currentSegIdx).padStart(2, '0');
                 if (blob.size > 0) {
-                    const file = new File([blob], `現場錄音_第${segLabel}段_${ts}.${ext}`, { type: actualMime });
+                    const file = new File([blob], '現場錄音_第' + segLabel + '段_' + ts + '.' + ext, { type: actualMime });
                     await handleIncomingFiles([file], true);
-                    showToast(`第 ${segLabel} 段錄音已封存${isDriveTokenValid() ? '並開始背景備份至雲端硬碟' : '（本機清單）'}。`, 'success');
+                    showToast('第 ' + segLabel + ' 段錄音已封存' + (isDriveTokenValid() ? '並開始背景備份至雲端硬碟' : '（本機清單）') + '。', 'success');
                 }
 
                 if (state.isRecording && state.isSwitchingSegment) {
@@ -1613,7 +1610,7 @@
                         const hh = Math.floor(sec / 3600);
                         const mm = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
                         const ss = String(sec % 60).padStart(2, '0');
-                        el.recordTimer.textContent = hh > 0 ? `${String(hh).padStart(2, '0')}:${mm}:${ss}` : `${mm}:${ss}`;
+                        el.recordTimer.textContent = hh > 0 ? (String(hh).padStart(2, '0') + ':' + mm + ':' + ss) : (mm + ':' + ss);
 
                         if (Date.now() - state.recordSegmentStartTime >= SEGMENT_DURATION_MS && !state.isSwitchingSegment) {
                             rotateRecordingSegment();
@@ -1719,9 +1716,9 @@
                     return;
                 }
                 const ts = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
-                const file = new File([blob], `白板簡報_${ts}.jpg`, { type: 'image/jpeg' });
+                const file = new File([blob], '白板簡報_' + ts + '.jpg', { type: 'image/jpeg' });
                 await handleIncomingFiles([file], true);
-                showToast(`已拍下「${file.name}」(${formatBytes(file.size)}) 並加入素材清單！`, 'success');
+                showToast('已拍下「' + file.name + '」(' + formatBytes(file.size) + ') 並加入素材清單！', 'success');
             }, 'image/jpeg', 0.82);
         }
 
@@ -1753,8 +1750,8 @@
             el.generateProgressBox.classList.remove('hidden');
             el.generateProgressText.textContent = text;
             const p = Math.max(0, Math.min(100, Math.round(percent || 0)));
-            el.generateProgressPercent.textContent = `${p}%`;
-            el.generateProgressBar.style.width = `${p}%`;
+            el.generateProgressPercent.textContent = p + '%';
+            el.generateProgressBar.style.width = p + '%';
         }
 
         function hideGenerateProgress() {
@@ -1793,8 +1790,8 @@
 
                 const systemInstructionText = [
                     "你是資深企業管理顧問與董事會等級秘書長，專精於產出極致嚴謹的企業級正式會議記錄。",
-                    `產業專業背景：${meta.industry}。請準確使用該產業專業術語與法規名稱。`,
-                    `語言與翻譯要求：${meta.language}。若素材含英文、日文、越文、泰文等外語，必須精準翻譯為自然專業之商務公文用語，不可保留翻譯腔。`,
+                    "產業專業背景：" + meta.industry + "。請準確使用該產業專業術語與法規名稱。",
+                    "語言與翻譯要求：" + meta.language + "。若素材含英文、日文、越文、泰文等外語，必須精準翻譯為自然專業之商務公文用語，不可保留翻譯腔。",
                     "【最高鐵律：零 AI 痕跡】",
                     "1. 絕對禁止出現任何機器人開場白、結語或自我指稱（例如：『好的』、『這是一份為您整理的』、『根據您提供的錄音檔/照片』、『AI 摘要』、『希望對您有幫助』、『以下為會議內容』）。",
                     "2. 絕對禁止使用任何 Markdown 語法符號（如 **、*、#、---、```）與任何 Emoji 表情符號。",
@@ -1804,26 +1801,25 @@
                 ].join("\n");
 
                 const userParts = [];
-                let textPrompt = `請依據以下會議基本資料與所有附加之多模態素材（錄音分段、影片、白板照片、文件或逐字稿），整理產出正式企業公文級會議記錄：\n\n`;
-                textPrompt += `【會議基本資料】\n`;
-                textPrompt += `- 會議名稱：${meta.title}\n`;
-                textPrompt += `- 會議時間：${meta.date}\n`;
-                textPrompt += `- 會議地點：${meta.location}\n`;
-                textPrompt += `- 會議主席：${meta.chair}\n`;
-                textPrompt += `- 記錄人員：${meta.recorder}\n`;
-                textPrompt += `- 出席人員：${meta.attendees}\n\n`;
+                let textPrompt = "請依據以下會議基本資料與所有附加之多模態素材（錄音分段、影片、白板照片、文件或逐字稿），整理產出正式企業公文級會議記錄：\n\n";
+                textPrompt += "【會議基本資料】\n";
+                textPrompt += "- 會議名稱：" + meta.title + "\n";
+                textPrompt += "- 會議時間：" + meta.date + "\n";
+                textPrompt += "- 會議地點：" + meta.location + "\n";
+                textPrompt += "- 會議主席：" + meta.chair + "\n";
+                textPrompt += "- 記錄人員：" + meta.recorder + "\n";
+                textPrompt += "- 出席人員：" + meta.attendees + "\n\n";
 
                 if (rawNotes) {
-                    textPrompt += `【文字逐字稿／會議筆記】\n${rawNotes}\n\n`;
+                    textPrompt += "【文字逐字稿／會議筆記】\n" + rawNotes + "\n\n";
                 }
 
                 state.attachedFiles.filter(f => f.kind === 'text').forEach((tf, idx) => {
-                    textPrompt += `【附加文字檔 ${idx + 1}：${tf.name}】\n${tf.textData}\n\n`;
+                    textPrompt += "【附加文字檔 " + (idx + 1) + "：" + tf.name + "】\n" + tf.textData + "\n\n";
                 });
 
                 userParts.push({ text: textPrompt });
 
-                // 二進位檔案處理：小圖 (<=4MB 且總計 <=10MB) 走 inlineData，其餘音訊/影片/PDF/大圖全數走 Gemini Files API
                 const binaryFiles = state.attachedFiles.filter(f => f.kind === 'binary');
                 let inlineAccumulatedBytes = 0;
 
@@ -1833,7 +1829,7 @@
 
                     if (canInline) {
                         inlineAccumulatedBytes += mf.size;
-                        setGenerateProgress(`正在編碼白板／簡報照片 (${i + 1}/${binaryFiles.length})...`, 20);
+                        setGenerateProgress('正在編碼白板／簡報照片 (' + (i + 1) + '/' + binaryFiles.length + ')...', 20);
                         const base64Data = await readFileAsBase64(mf.fileObj);
                         userParts.push({
                             inlineData: {
@@ -1842,13 +1838,13 @@
                             }
                         });
                     } else {
-                        setGenerateProgress(`正在串流上傳大檔「${mf.name}」至 AI (${i + 1}/${binaryFiles.length})...`, 0);
+                        setGenerateProgress('正在串流上傳大檔「' + mf.name + '」至 AI (' + (i + 1) + '/' + binaryFiles.length + ')...', 0);
                         const uploaded = await uploadToGeminiFilesApi(
                             mf.fileObj,
                             mf.mimeType,
                             mf.name,
                             apiKey,
-                            (pct) => setGenerateProgress(`串流上傳「${mf.name}」至 AI (${i + 1}/${binaryFiles.length})...`, pct)
+                            (pct) => setGenerateProgress('串流上傳「' + mf.name + '」至 AI (' + (i + 1) + '/' + binaryFiles.length + ')...', pct)
                         );
                         userParts.push({
                             fileData: {
@@ -1934,7 +1930,7 @@
                 };
 
                 const modelName = getActiveModelName();
-                const apiUrl = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const apiUrl = GEMINI_API_BASE + '/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(apiKey);
 
                 const payload = {
                     contents: [{ role: "user", parts: userParts }],
@@ -1954,11 +1950,11 @@
 
                 if (!response.ok) {
                     const errBody = await response.text().catch(() => '');
-                    throw new Error(`AI 引擎回應異常 (HTTP ${response.status}) ${errBody.slice(0, 140)}`);
+                    throw new Error('AI 引擎回應異常 (HTTP ' + response.status + ') ' + errBody.slice(0, 140));
                 }
 
                 const result = await response.json();
-                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const rawJsonText = result && result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts && result.candidates[0].content.parts[0] && result.candidates[0].content.parts[0].text;
                 if (!rawJsonText) {
                     throw new Error('AI 未回傳有效內容，請確認 API Key、模型名稱或素材格式。');
                 }
@@ -2017,114 +2013,105 @@
             const actions = Array.isArray(data.actionItems) ? data.actionItems : [];
             const others = Array.isArray(data.nextMeetingAndOthers) ? data.nextMeetingAndOthers : [];
 
-            let html = `<h1>${escapeHtml(title)}</h1>`;
+            let html = '<h1>' + escapeHtml(title) + '</h1>';
 
-            html += `
-                <table>
-                    <tbody>
-                        <tr>
-                            <th style="width: 20%;">會議時間</th>
-                            <td style="width: 30%;">${escapeHtml(sanitizeCorporateText(info.date || el.metaDate.value || '待確認'))}</td>
-                            <th style="width: 20%;">會議地點</th>
-                            <td style="width: 30%;">${escapeHtml(sanitizeCorporateText(info.location || el.metaLocation.value || '待確認'))}</td>
-                        </tr>
-                        <tr>
-                            <th>會議主席</th>
-                            <td>${escapeHtml(sanitizeCorporateText(info.chair || el.metaChair.value || '待確認'))}</td>
-                            <th>記錄人員</th>
-                            <td>${escapeHtml(sanitizeCorporateText(info.recorder || el.metaRecorder.value || '待確認'))}</td>
-                        </tr>
-                        <tr>
-                            <th>出席人員</th>
-                            <td colspan="3">${escapeHtml(sanitizeCorporateText(info.attendees || el.metaAttendees.value || '依簽到表'))}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            `;
+            html +=
+                '<table><tbody>' +
+                    '<tr>' +
+                        '<th style="width: 20%;">會議時間</th>' +
+                        '<td style="width: 30%;">' + escapeHtml(sanitizeCorporateText(info.date || el.metaDate.value || '待確認')) + '</td>' +
+                        '<th style="width: 20%;">會議地點</th>' +
+                        '<td style="width: 30%;">' + escapeHtml(sanitizeCorporateText(info.location || el.metaLocation.value || '待確認')) + '</td>' +
+                    '</tr>' +
+                    '<tr>' +
+                        '<th>會議主席</th>' +
+                        '<td>' + escapeHtml(sanitizeCorporateText(info.chair || el.metaChair.value || '待確認')) + '</td>' +
+                        '<th>記錄人員</th>' +
+                        '<td>' + escapeHtml(sanitizeCorporateText(info.recorder || el.metaRecorder.value || '待確認')) + '</td>' +
+                    '</tr>' +
+                    '<tr>' +
+                        '<th>出席人員</th>' +
+                        '<td colspan="3">' + escapeHtml(sanitizeCorporateText(info.attendees || el.metaAttendees.value || '依簽到表')) + '</td>' +
+                    '</tr>' +
+                '</tbody></table>';
 
-            html += `<p class="level-1">壹、會議緣起與核心摘要</p>`;
+            html += '<p class="level-1">壹、會議緣起與核心摘要</p>';
             if (summaryList.length > 0) {
                 summaryList.forEach((item, idx) => {
                     const txt = sanitizeCorporateText(item);
-                    if (txt) html += `<p class="level-2">${toZhNum(idx)}、${escapeHtml(txt)}</p>`;
+                    if (txt) html += '<p class="level-2">' + toZhNum(idx) + '、' + escapeHtml(txt) + '</p>';
                 });
             } else {
-                html += `<p class="level-2">一、無。</p>`;
+                html += '<p class="level-2">一、無。</p>';
             }
 
-            html += `<p class="level-1">貳、議題討論重點</p>`;
+            html += '<p class="level-1">貳、議題討論重點</p>';
             if (discussions.length > 0) {
                 discussions.forEach((topic, tIdx) => {
                     const topicTitle = sanitizeCorporateText(topic.topicTitle);
-                    html += `<p class="level-2"><strong>${toZhNum(tIdx)}、${escapeHtml(topicTitle)}</strong></p>`;
+                    html += '<p class="level-2"><strong>' + toZhNum(tIdx) + '、' + escapeHtml(topicTitle) + '</strong></p>';
                     const pts = Array.isArray(topic.points) ? topic.points : [];
                     pts.forEach((pt, pIdx) => {
                         const ptSummary = sanitizeCorporateText(pt.summary);
                         if (ptSummary) {
-                            html += `<p class="level-3">（${toZhNum(pIdx)}）${escapeHtml(ptSummary)}</p>`;
+                            html += '<p class="level-3">（' + toZhNum(pIdx) + '）' + escapeHtml(ptSummary) + '</p>';
                         }
                         const subs = Array.isArray(pt.subPoints) ? pt.subPoints : [];
                         subs.forEach((sub, sIdx) => {
                             const subClean = sanitizeCorporateText(sub);
                             if (subClean) {
-                                html += `<p class="level-4">${sIdx + 1}. ${escapeHtml(subClean)}</p>`;
+                                html += '<p class="level-4">' + (sIdx + 1) + '. ' + escapeHtml(subClean) + '</p>';
                             }
                         });
                     });
                 });
             } else {
-                html += `<p class="level-2">一、本次會議無額外討論紀錄。</p>`;
+                html += '<p class="level-2">一、本次會議無額外討論紀錄。</p>';
             }
 
-            html += `<p class="level-1">參、決議事項</p>`;
+            html += '<p class="level-1">參、決議事項</p>';
             if (resolutions.length > 0) {
                 resolutions.forEach((res, idx) => {
                     const txt = sanitizeCorporateText(res);
-                    if (txt) html += `<p class="level-2">${toZhNum(idx)}、${escapeHtml(txt)}</p>`;
+                    if (txt) html += '<p class="level-2">' + toZhNum(idx) + '、' + escapeHtml(txt) + '</p>';
                 });
             } else {
-                html += `<p class="level-2">一、本次會議未形成書面決議事項。</p>`;
+                html += '<p class="level-2">一、本次會議未形成書面決議事項。</p>';
             }
 
-            html += `<p class="level-1">肆、行動方案與追蹤事項</p>`;
+            html += '<p class="level-1">肆、行動方案與追蹤事項</p>';
             if (actions.length > 0) {
-                html += `
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="width: 10%;">項次</th>
-                                <th style="width: 42%;">執行項目與交付內容</th>
-                                <th style="width: 20%;">負責部門／人員</th>
-                                <th style="width: 15%;">預計完成日</th>
-                                <th style="width: 13%;">備註</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                `;
+                html +=
+                    '<table><thead><tr>' +
+                        '<th style="width: 10%;">項次</th>' +
+                        '<th style="width: 42%;">執行項目與交付內容</th>' +
+                        '<th style="width: 20%;">負責部門／人員</th>' +
+                        '<th style="width: 15%;">預計完成日</th>' +
+                        '<th style="width: 13%;">備註</th>' +
+                    '</tr></thead><tbody>';
                 actions.forEach((act, idx) => {
-                    html += `
-                        <tr>
-                            <td>${idx + 1}</td>
-                            <td>${escapeHtml(sanitizeCorporateText(act.task || ''))}</td>
-                            <td>${escapeHtml(sanitizeCorporateText(act.owner || '待指定'))}</td>
-                            <td>${escapeHtml(sanitizeCorporateText(act.dueDate || '待確認'))}</td>
-                            <td>${escapeHtml(sanitizeCorporateText(act.remarks || '—'))}</td>
-                        </tr>
-                    `;
+                    html +=
+                        '<tr>' +
+                            '<td>' + (idx + 1) + '</td>' +
+                            '<td>' + escapeHtml(sanitizeCorporateText(act.task || '')) + '</td>' +
+                            '<td>' + escapeHtml(sanitizeCorporateText(act.owner || '待指定')) + '</td>' +
+                            '<td>' + escapeHtml(sanitizeCorporateText(act.dueDate || '待確認')) + '</td>' +
+                            '<td>' + escapeHtml(sanitizeCorporateText(act.remarks || '—')) + '</td>' +
+                        '</tr>';
                 });
-                html += `</tbody></table>`;
+                html += '</tbody></table>';
             } else {
-                html += `<p class="level-2">一、本次會議無指派追蹤事項。</p>`;
+                html += '<p class="level-2">一、本次會議無指派追蹤事項。</p>';
             }
 
-            html += `<p class="level-1">伍、臨時動議與下次會議安排</p>`;
+            html += '<p class="level-1">伍、臨時動議與下次會議安排</p>';
             if (others.length > 0) {
                 others.forEach((o, idx) => {
                     const txt = sanitizeCorporateText(o);
-                    if (txt) html += `<p class="level-2">${toZhNum(idx)}、${escapeHtml(txt)}</p>`;
+                    if (txt) html += '<p class="level-2">' + toZhNum(idx) + '、' + escapeHtml(txt) + '</p>';
                 });
             } else {
-                html += `<p class="level-2">一、本次會議無臨時動議，散會。</p>`;
+                html += '<p class="level-2">一、本次會議無臨時動議，散會。</p>';
             }
 
             el.corporateDocCanvas.innerHTML = html;
@@ -2144,7 +2131,7 @@
                 el.aiTraceBadge.textContent = '零 AI 痕跡檢核：通過 (0 處異常)';
             } else {
                 el.aiTraceBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 text-xs font-semibold border border-amber-200';
-                el.aiTraceBadge.textContent = `零 AI 痕跡檢核：發現 ${issueCount} 處建議微調`;
+                el.aiTraceBadge.textContent = '零 AI 痕跡檢核：發現 ' + issueCount + ' 處建議微調';
             }
         }
 
@@ -2160,81 +2147,21 @@
             const docInnerHtml = el.corporateDocCanvas.innerHTML;
             const title = extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄';
 
-            return `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office"
-      xmlns:w="urn:schemas-microsoft-com:office:word"
-      xmlns="[http://www.w3.org/TR/REC-html40](http://www.w3.org/TR/REC-html40)">
-<head>
-<meta charset="utf-8">
-<title>${escapeHtml(title)}</title>
-<!--[if gte mso 9]>
-<xml>
-  <w:WordDocument>
-    <w:View>Print</w:View>
-    <w:Zoom>100</w:Zoom>
-    <w:DoNotOptimizeForBrowser/>
-  </w:WordDocument>
-</xml>
-<![endif]-->
-<style>
-  @page {
-    size: 21cm 29.7cm;
-    margin: 2cm 2cm 2cm 2cm;
-  }
-  body {
-    font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
-    font-size: 14pt;
-    line-height: 1.5;
-    color: #000000;
-  }
-  h1 {
-    font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
-    font-size: 18pt;
-    font-weight: bold;
-    text-align: center;
-    color: #000000;
-    margin-bottom: 14pt;
-  }
-  p {
-    font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
-    font-size: 14pt;
-    color: #000000;
-    margin-top: 4pt;
-    margin-bottom: 6pt;
-    line-height: 1.5;
-  }
-  p.level-1 { font-weight: bold; margin-top: 12pt; margin-left: 0; }
-  p.level-2 { margin-left: 14pt; }
-  p.level-3 { margin-left: 28pt; }
-  p.level-4 { margin-left: 42pt; }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 8pt;
-    margin-bottom: 12pt;
-    font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
-    font-size: 14pt;
-    color: #000000;
-  }
-  th, td {
-    border: 1pt solid #000000;
-    padding: 5pt 6pt;
-    vertical-align: top;
-    font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
-    font-size: 14pt;
-    color: #000000;
-  }
-  th {
-    font-weight: bold;
-    background-color: #f2f2f2;
-    text-align: left;
-  }
-</style>
-</head>
-<body>
-${docInnerHtml}
-</body>
-</html>`;
+            return '<!DOCTYPE html>' +
+                '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+                '<head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title>' +
+                '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->' +
+                '<style>' +
+                '@page { size: 21cm 29.7cm; margin: 2cm 2cm 2cm 2cm; }' +
+                'body { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; line-height: 1.5; color: #000000; }' +
+                'h1 { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 18pt; font-weight: bold; text-align: center; color: #000000; margin-bottom: 14pt; }' +
+                'p { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; color: #000000; margin-top: 4pt; margin-bottom: 6pt; line-height: 1.5; }' +
+                'p.level-1 { font-weight: bold; margin-top: 12pt; margin-left: 0; }' +
+                'p.level-2 { margin-left: 14pt; } p.level-3 { margin-left: 28pt; } p.level-4 { margin-left: 42pt; }' +
+                'table { width: 100%; border-collapse: collapse; margin-top: 8pt; margin-bottom: 12pt; font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; color: #000000; }' +
+                'th, td { border: 1pt solid #000000; padding: 5pt 6pt; vertical-align: top; font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; color: #000000; }' +
+                'th { font-weight: bold; background-color: #f2f2f2; text-align: left; }' +
+                '</style></head><body>' + docInnerHtml + '</body></html>';
         }
 
         function exportToWord() {
@@ -2245,12 +2172,12 @@ ${docInnerHtml}
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `${title}.doc`;
+                a.download = title + '.doc';
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
-                showToast(`已匯出「${title}.doc」（微軟正黑體 14pt 純黑公文格式）`, 'success');
+                showToast('已匯出「' + title + '.doc」（微軟正黑體 14pt 純黑公文格式）', 'success');
             } catch (err) {
                 console.error(err);
                 showToast('匯出 Word 檔案時發生錯誤。', 'error');
@@ -2289,7 +2216,6 @@ ${docInnerHtml}
             showToast('已複製公文純文字內容！', 'success');
         }
 
-        // 一鍵歸檔公文 (.doc) 與未上雲素材至 Google 雲端硬碟
         async function pushAllToGoogleDrive() {
             try {
                 if (!isDriveTokenValid()) {
@@ -2302,9 +2228,8 @@ ${docInnerHtml}
                 const title = sanitizeFileName(extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄');
                 const ts = new Date().toTimeString().slice(0, 5).replace(/:/g, '');
                 const docBlob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
-                await uploadFileToDriveResumable(docBlob, `${title}_${ts}.doc`, 'application/msword');
+                await uploadFileToDriveResumable(docBlob, title + '_' + ts + '.doc', 'application/msword');
 
-                // 若仍有未上雲的原始素材（例如錄音/照片/PDF），順手補傳進同一資料夾
                 const pendingFiles = state.attachedFiles.filter(f => f.driveStatus !== 'done');
                 for (const att of pendingFiles) {
                     await uploadAttachmentToDrive(att);
@@ -2355,7 +2280,7 @@ ${docInnerHtml}
         }
 
         function updateCloudBadge(connected, label) {
-            el.cloudStatusDot.className = `w-2 h-2 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`;
+            el.cloudStatusDot.className = 'w-2 h-2 rounded-full ' + (connected ? 'bg-emerald-400' : 'bg-amber-400');
             el.cloudStatusText.textContent = label;
         }
 
@@ -2419,36 +2344,35 @@ ${docInnerHtml}
         function renderHistoryList() {
             el.historyCountBadge.textContent = String(state.records.length);
             if (state.records.length === 0) {
-                el.historyList.innerHTML = `
-                    <div class="text-center py-12 px-4 text-slate-400">
-                        <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        <p class="text-sm font-medium text-slate-500">尚無已儲存的會議記錄</p>
-                        <p class="text-xs mt-1">若要永久保存至個人硬碟，請使用「一鍵歸檔至 Google 雲端硬碟」</p>
-                    </div>`;
+                el.historyList.innerHTML =
+                    '<div class="text-center py-12 px-4 text-slate-400">' +
+                        '<svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' +
+                        '<p class="text-sm font-medium text-slate-500">尚無已儲存的會議記錄</p>' +
+                        '<p class="text-xs mt-1">若要永久保存至個人硬碟，請使用「一鍵歸檔至 Google 雲端硬碟」</p>' +
+                    '</div>';
                 return;
             }
             el.historyList.innerHTML = '';
             state.records.forEach((rec) => {
                 const card = document.createElement('div');
                 card.className = 'bg-white rounded-xl p-4 border border-slate-200 shadow-xs hover:border-blue-400 transition group';
-                card.innerHTML = `
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0 flex-1 cursor-pointer load-trigger">
-                            <h4 class="font-bold text-slate-800 text-sm truncate group-hover:text-blue-700">${escapeHtml(rec.title)}</h4>
-                            <p class="text-xs text-slate-500 mt-1">${escapeHtml(rec.date)} · 記錄：${escapeHtml(rec.recorder)}</p>
-                        </div>
-                        <button type="button" class="delete-trigger p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="刪除此筆紀錄">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                        </button>
-                    </div>
-                `;
+                card.innerHTML =
+                    '<div class="flex items-start justify-between gap-2">' +
+                        '<div class="min-w-0 flex-1 cursor-pointer load-trigger">' +
+                            '<h4 class="font-bold text-slate-800 text-sm truncate group-hover:text-blue-700">' + escapeHtml(rec.title) + '</h4>' +
+                            '<p class="text-xs text-slate-500 mt-1">' + escapeHtml(rec.date) + ' · 記錄：' + escapeHtml(rec.recorder) + '</p>' +
+                        '</div>' +
+                        '<button type="button" class="delete-trigger p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="刪除此筆紀錄">' +
+                            '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
+                        '</button>' +
+                    '</div>';
                 card.querySelector('.load-trigger').addEventListener('click', () => {
                     el.corporateDocCanvas.innerHTML = rec.html;
                     el.metaTitle.value = rec.title;
                     el.historyDrawerOverlay.classList.add('hidden');
                     switchMobileTab('preview');
                     runZeroAiTraceAudit();
-                    showToast(`已載入「${rec.title}」`, 'success');
+                    showToast('已載入「' + rec.title + '」', 'success');
                 });
                 card.querySelector('.delete-trigger').addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -2471,28 +2395,30 @@ ${docInnerHtml}
             el.metaIndustry.selectedIndex = 0;
             el.metaLanguage.selectedIndex = 0;
 
-            el.rawNotes.value = `【跨國會議錄音速記與白板重點抄錄】
-1. 林副總開場：因應歐盟與台灣 2027 新版食品接觸包材法規，全系列外帶食品紙盒必須全面去除 PFAS（全氟／多氟烷基物質），改採水性無氟防油塗層。
-2. Yamada-san (English/Japanese summary): "Our Tokyo paper mill has completed the FSC-certified virgin pulp trial run. Water-based barrier coating passed 120°C hot oil resistance test for 45 minutes. Unit cost increases by 6.8%, MOQ is 50 tons per spec. Lead time from order to Keelung Port is 28 days."
-3. 品保部張協理：必須同步完成 SGS 食品器具容器包裝衛生標準檢驗（含溶出試驗與螢光增白劑零檢出），以及更新廠內 HACCP 與 ISO 22000 供應商評鑑文件。預計 12 月 25 日前提交檢驗報告。
-4. 採購部陳經理：關於成本上升 6.8%，希望與日本廠協商將年度合約採購量提高至 600 噸，爭取單價漲幅壓低至 4.5% 以內；由採購部於 12 月 18 日前提出議價方案給山田課長。
-5. 紙材研發組王組長（白板數據）：目前 3 款主力規格（750ml 餐盒、1000ml 湯碗、炸物防油袋）中，750ml 餐盒折線耐壓測試已達標，但 1000ml 湯碗杯緣捲邊在高溫湯品下略有滲水，需請日方調整紙基克重由 300gsm 提升至 320gsm，並於 12 月 20 日寄送 200 組打樣回台複測。
-6. 劉顧問建議：同步建立雙供應商備援機制，避免單一海外紙廠船期延誤影響春節旺季食品客戶出貨，並將驗證進度納入每雙週三跨部門追蹤會議。
-7. 下次會議時間訂於 2026 年 12 月 23 日下午 14:00 召開，檢視 SGS 初檢數據與 320gsm 樣品測試結果。`;
+            el.rawNotes.value = [
+                '【跨國會議錄音速記與白板重點抄錄】',
+                '1. 林副總開場：因應歐盟與台灣 2027 新版食品接觸包材法規，全系列外帶食品紙盒必須全面去除 PFAS（全氟／多氟烷基物質），改採水性無氟防油塗層。',
+                '2. Yamada-san (English/Japanese summary): "Our Tokyo paper mill has completed the FSC-certified virgin pulp trial run. Water-based barrier coating passed 120°C hot oil resistance test for 45 minutes. Unit cost increases by 6.8%, MOQ is 50 tons per spec. Lead time from order to Keelung Port is 28 days."',
+                '3. 品保部張協理：必須同步完成 SGS 食品器具容器包裝衛生標準檢驗（含溶出試驗與螢光增白劑零檢出），以及更新廠內 HACCP 與 ISO 22000 供應商評鑑文件。預計 12 月 25 日前提交檢驗報告。',
+                '4. 採購部陳經理：關於成本上升 6.8%，希望與日本廠協商將年度合約採購量提高至 600 噸，爭取單價漲幅壓低至 4.5% 以內；由採購部於 12 月 18 日前提出議價方案給山田課長。',
+                '5. 紙材研發組王組長（白板數據）：目前 3 款主力規格（750ml 餐盒、1000ml 湯碗、炸物防油袋）中，750ml 餐盒折線耐壓測試已達標，但 1000ml 湯碗杯緣捲邊在高溫湯品下略有滲水，需請日方調整紙基克重由 300gsm 提升至 320gsm，並於 12 月 20 日寄送 200 組打樣回台複測。',
+                '6. 劉顧問建議：同步建立雙供應商備援機制，避免單一海外紙廠船期延誤影響春節旺季食品客戶出貨，並將驗證進度納入每雙週三跨部門追蹤會議。',
+                '7. 下次會議時間訂於 2026 年 12 月 23 日下午 14:00 召開，檢視 SGS 初檢數據與 320gsm 樣品測試結果。'
+            ].join('\n');
 
             updateCharCount();
             showToast('已載入「食品業與紙製品跨國會議」顧問實務範例！', 'info');
         }
 
         function updateCharCount() {
-            el.charCount.textContent = `${el.rawNotes.value.length.toLocaleString()} 字`;
+            el.charCount.textContent = el.rawNotes.value.length.toLocaleString() + ' 字';
         }
 
         function openSettingsModal() {
             el.inputCustomApiKey.value = state.customApiKey;
             el.inputCustomApiKey.type = 'password';
             el.btnToggleApiKeyVis.textContent = '顯示';
-            el.selectGeminiModel.value = ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-pro'].includes(state.geminiModel)
+            el.selectGeminiModel.value = ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-pro'].includes(state.geminiModel)
                 ? state.geminiModel
                 : 'custom';
             el.customModelWrapper.classList.toggle('hidden', el.selectGeminiModel.value !== 'custom');
@@ -2521,7 +2447,6 @@ ${docInnerHtml}
         // 12. 事件綁定
         // ============================================================
         function bindEvents() {
-            // 檔案上傳與拖曳
             el.dropZone.addEventListener('click', () => el.fileInput.click());
             el.fileInput.addEventListener('change', (e) => {
                 handleIncomingFiles(e.target.files, false);
@@ -2547,7 +2472,6 @@ ${docInnerHtml}
             });
             el.btnRetryAllDrive.addEventListener('click', retryAllPendingDriveUploads);
 
-            // 錄音、分段與相機
             el.btnToggleRecord.addEventListener('click', toggleLiveRecording);
             el.btnSplitSegment.addEventListener('click', rotateRecordingSegment);
             el.btnOpenCamera.addEventListener('click', openInlineCamera);
@@ -2558,14 +2482,12 @@ ${docInnerHtml}
                 startCameraStream();
             });
 
-            // 頁面切回時自動重啟 Wake Lock
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible' && state.isRecording) {
                     requestWakeLock();
                 }
             });
 
-            // 逐字稿字數統計與一鍵清空
             el.rawNotes.addEventListener('input', updateCharCount);
             el.btnClearNotes.addEventListener('click', async () => {
                 if (!el.rawNotes.value.trim()) return;
@@ -2576,19 +2498,16 @@ ${docInnerHtml}
                 showToast('逐字稿欄位已清空。', 'info');
             });
 
-            // 範例與 AI 生成
             el.btnLoadSample.addEventListener('click', loadConsultantSample);
             el.btnGenerate.addEventListener('click', generateMeetingMinutes);
             el.corporateDocCanvas.addEventListener('input', runZeroAiTraceAudit);
 
-            // 匯出與雲端歸檔
             el.btnExportWord.addEventListener('click', exportToWord);
             el.btnPrintPdf.addEventListener('click', () => window.print());
             el.btnCopyDoc.addEventListener('click', copyDocumentToClipboard);
             el.btnSaveRecord.addEventListener('click', saveCurrentRecord);
             el.btnPushDrive.addEventListener('click', pushAllToGoogleDrive);
 
-            // Google 登入連線
             el.btnGoogleAuth.addEventListener('click', async () => {
                 try {
                     await requestDriveAccessToken(true);
@@ -2599,14 +2518,12 @@ ${docInnerHtml}
                 }
             });
 
-            // 歷史紀錄抽屜
             el.btnOpenHistory.addEventListener('click', () => el.historyDrawerOverlay.classList.remove('hidden'));
             el.btnCloseHistory.addEventListener('click', () => el.historyDrawerOverlay.classList.add('hidden'));
             el.historyDrawerOverlay.addEventListener('click', (e) => {
                 if (e.target === el.historyDrawerOverlay) el.historyDrawerOverlay.classList.add('hidden');
             });
 
-            // 設定 Modal
             el.btnOpenSettings.addEventListener('click', openSettingsModal);
             const closeSettings = () => el.settingsModal.classList.add('hidden');
             el.btnCloseSettings.addEventListener('click', closeSettings);
@@ -2632,7 +2549,6 @@ ${docInnerHtml}
                 showToast('雲端設定已儲存於本機瀏覽器！', 'success');
             });
 
-            // 行動裝置分頁切換
             el.mobileTabInput.addEventListener('click', () => switchMobileTab('input'));
             el.mobileTabPreview.addEventListener('click', () => switchMobileTab('preview'));
             window.addEventListener('resize', () => {
