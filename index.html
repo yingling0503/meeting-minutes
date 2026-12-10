@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.8</title>
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.9</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Identity Services (OAuth 2.0 for Google Drive API) -->
@@ -225,7 +225,7 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v2.8 簡約穩定版
+                            v2.9 收音修正版
                         </span>
                     </div>
                     <p class="text-[11px] sm:text-xs text-slate-300 truncate">一鍵穩定收音 · 免費無限時長分段 · 嚴格企業公文</p>
@@ -382,6 +382,14 @@
                                 </div>
                             </div>
                             <span id="recordTimer" class="font-mono text-sm font-bold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shrink-0">00:00</span>
+                        </div>
+
+                        <!-- 麥克風來源選擇（避免 Windows 預設抓到靜音裝置） -->
+                        <div class="flex items-center gap-2 pl-1">
+                            <label for="selectAudioInput" class="text-[11px] font-semibold text-slate-500 shrink-0">麥克風：</label>
+                            <select id="selectAudioInput" class="flex-1 min-w-0 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">系統預設麥克風</option>
+                            </select>
                         </div>
 
                         <!-- 選配勾選：僅戴耳機聽電腦線上課時才需要打勾 -->
@@ -546,7 +554,7 @@
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="font-medium text-slate-600">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v2.8 · Simple &amp; Reliable Audio Engine</p>
+            <p class="text-slate-400">專業會議記錄產生器 v2.9 · Chrome/Safari Audio Fixed</p>
         </div>
     </footer>
 
@@ -753,6 +761,7 @@
             btnClearFiles: document.getElementById('btnClearFiles'),
             btnRetryAllDrive: document.getElementById('btnRetryAllDrive'),
 
+            selectAudioInput: document.getElementById('selectAudioInput'),
             chkIncludeSystemAudio: document.getElementById('chkIncludeSystemAudio'),
             btnToggleRecord: document.getElementById('btnToggleRecord'),
             iconMic: document.getElementById('iconMic'),
@@ -1026,6 +1035,7 @@
             try {
                 const url = URL.createObjectURL(fileItem.fileObj);
                 const audio = new Audio(url);
+                audio.volume = 1.0;
                 state.previewAudio = audio;
                 state.playingFileId = fileItem.id;
                 audio.onended = () => {
@@ -1033,608 +1043,38 @@
                     renderAttachedFiles();
                 };
                 audio.onerror = () => {
-                    showToast('此音檔無法於瀏覽器直接試聽。', 'warning');
+                    showToast('此音檔格式無法於瀏覽器直接試聽。', 'warning');
                     stopAudioPreview();
                     renderAttachedFiles();
                 };
-                audio.play();
+                audio.play().catch((playErr) => {
+                    console.warn('Audio play rejected:', playErr);
+                    showToast('瀏覽器無法播放此音檔，請確認電腦喇叭未靜音。', 'warning');
+                    stopAudioPreview();
+                    renderAttachedFiles();
+                });
                 renderAttachedFiles();
             } catch (err) {
                 showToast('音檔播放啟動失敗。', 'warning');
             }
         }
 
-        // ============================================================
-        // 4. Google Identity Services & Drive API v3 斷點續傳引擎
-        // ============================================================
-        function isDriveTokenValid() {
-            return Boolean(state.driveAccessToken && Date.now() < state.driveTokenExpiresAt - 60000);
-        }
-
-        function updateDriveAuthUi() {
-            if (isDriveTokenValid()) {
-                el.driveAuthDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
-                el.googleAuthText.textContent = '雲端已連線';
-                if (state.currentMeetingFolderUrl) {
-                    el.btnOpenDriveFolder.href = state.currentMeetingFolderUrl;
-                    el.btnOpenDriveFolder.classList.remove('hidden');
-                    el.btnOpenDriveFolder.classList.add('inline-flex');
-                }
-            } else if (state.driveAccessToken) {
-                el.driveAuthDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
-                el.googleAuthText.textContent = '權限已逾時·重連';
-            } else {
-                el.driveAuthDot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
-                el.googleAuthText.textContent = '連結雲端硬碟';
-            }
-        }
-
-        function requestDriveAccessToken(interactive = true) {
-            return new Promise((resolve, reject) => {
-                if (!state.googleClientId) {
-                    if (interactive) {
-                        showToast('請先於「雲端設定」填入 Google OAuth Client ID。', 'warning');
-                        openSettingsModal();
-                    }
-                    reject(new Error('尚未設定 Google OAuth Client ID'));
-                    return;
-                }
-                if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
-                    reject(new Error('Google 登入元件尚在載入中，請稍後幾秒再試。'));
-                    return;
-                }
-
-                state.tokenClient = google.accounts.oauth2.initTokenClient({
-                    client_id: state.googleClientId,
-                    scope: DRIVE_SCOPE,
-                    callback: (tokenResp) => {
-                        if (tokenResp.error || !tokenResp.access_token) {
-                            updateDriveAuthUi();
-                            reject(new Error(tokenResp.error_description || tokenResp.error || 'Google 授權失敗'));
-                            return;
-                        }
-                        state.driveAccessToken = tokenResp.access_token;
-                        const expiresSec = Number(tokenResp.expires_in || 3600);
-                        state.driveTokenExpiresAt = Date.now() + expiresSec * 1000;
-                        updateDriveAuthUi();
-                        resolve(state.driveAccessToken);
-                    }
-                });
-
-                state.tokenClient.requestAccessToken({ prompt: interactive ? '' : 'none' });
-            });
-        }
-
-        async function driveApiFetchJson(url, options = {}) {
-            if (!isDriveTokenValid()) {
-                throw new Error('DRIVE_AUTH_EXPIRED');
-            }
-            const headers = new Headers(options.headers || {});
-            headers.set('Authorization', 'Bearer ' + state.driveAccessToken);
-            const res = await fetch(url, { ...options, headers });
-            if (res.status === 401) {
-                state.driveTokenExpiresAt = 0;
-                updateDriveAuthUi();
-                throw new Error('DRIVE_AUTH_EXPIRED');
-            }
-            if (!res.ok) {
-                const errText = await res.text().catch(() => '');
-                throw new Error('Google Drive API 錯誤 (' + res.status + '): ' + errText.slice(0, 140));
-            }
-            return res.json();
-        }
-
-        async function findOrCreateDriveFolder(folderName, parentId = null) {
-            const safeName = folderName.replace(/'/g, "\\'");
-            let q = "name = '" + safeName + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
-            if (parentId) q += " and '" + parentId + "' in parents";
-
-            const searchUrl = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name,webViewLink)&pageSize=5';
-            const searchData = await driveApiFetchJson(searchUrl);
-            if (searchData.files && searchData.files.length > 0) {
-                return searchData.files[0];
-            }
-
-            const metadata = {
-                name: folderName,
-                mimeType: 'application/vnd.google-apps.folder'
-            };
-            if (parentId) metadata.parents = [parentId];
-
-            return driveApiFetchJson('https://www.googleapis.com/drive/v3/files?fields=id,name,webViewLink', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-                body: JSON.stringify(metadata)
-            });
-        }
-
-        async function ensureCurrentMeetingFolder() {
-            const rootName = state.driveRootFolderName.trim() || 'AI會議錄音與歸檔';
-            if (!state.driveRootFolderId) {
-                const rootFolder = await findOrCreateDriveFolder(rootName);
-                state.driveRootFolderId = rootFolder.id;
-            }
-
-            const todayStr = new Date().toISOString().slice(0, 10);
-            const rawTitle = sanitizeFileName(el.metaTitle.value.trim() || extractTitleFromDoc() || '未命名會議');
-            const meetingFolderName = todayStr + '_' + rawTitle.slice(0, 50);
-
-            if (state.currentMeetingFolderId && state.currentMeetingFolderKey === meetingFolderName) {
-                return state.currentMeetingFolderId;
-            }
-
-            const subFolder = await findOrCreateDriveFolder(meetingFolderName, state.driveRootFolderId);
-            state.currentMeetingFolderId = subFolder.id;
-            state.currentMeetingFolderKey = meetingFolderName;
-            state.currentMeetingFolderUrl = subFolder.webViewLink || ('https://drive.google.com/drive/folders/' + subFolder.id);
-            updateDriveAuthUi();
-            return state.currentMeetingFolderId;
-        }
-
-        async function uploadFileToDriveResumable(fileOrBlob, fileName, mimeType, onProgress) {
-            if (!isDriveTokenValid()) {
-                throw new Error('DRIVE_AUTH_EXPIRED');
-            }
-            const folderId = await ensureCurrentMeetingFolder();
-            const totalSize = fileOrBlob.size;
-
-            const initRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink', {
-                method: 'POST',
-                headers: {
-                    'Authorization': 'Bearer ' + state.driveAccessToken,
-                    'Content-Type': 'application/json; charset=UTF-8',
-                    'X-Upload-Content-Type': cleanMimeType(mimeType),
-                    'X-Upload-Content-Length': String(totalSize)
-                },
-                body: JSON.stringify({
-                    name: fileName,
-                    parents: [folderId]
-                })
-            });
-
-            if (initRes.status === 401) {
-                state.driveTokenExpiresAt = 0;
-                updateDriveAuthUi();
-                throw new Error('DRIVE_AUTH_EXPIRED');
-            }
-            if (!initRes.ok) {
-                const errText = await initRes.text().catch(() => '');
-                throw new Error('無法建立雲端續傳任務 (' + initRes.status + '): ' + errText.slice(0, 120));
-            }
-
-            const uploadUrl = initRes.headers.get('Location');
-            if (!uploadUrl) {
-                throw new Error('未取得 Google Drive 續傳網址 Location');
-            }
-
-            if (totalSize === 0) {
-                throw new Error('檔案大小為 0 bytes，無法上傳');
-            }
-
-            let offset = 0;
-            let finalFileResult = null;
-
-            while (offset < totalSize) {
-                const end = Math.min(offset + DRIVE_CHUNK_SIZE, totalSize);
-                const chunk = fileOrBlob.slice(offset, end);
-
-                const result = await new Promise((resolve, reject) => {
-                    const xhr = new XMLHttpRequest();
-                    xhr.open('PUT', uploadUrl, true);
-                    xhr.setRequestHeader('Content-Range', 'bytes ' + offset + '-' + (end - 1) + '/' + totalSize);
-
-                    xhr.upload.onprogress = (ev) => {
-                        if (ev.lengthComputable && typeof onProgress === 'function') {
-                            const pct = Math.min(99, Math.round(((offset + ev.loaded) / totalSize) * 100));
-                            onProgress(pct);
-                        }
-                    };
-
-                    xhr.onload = () => {
-                        if (xhr.status === 200 || xhr.status === 201) {
-                            try {
-                                resolve({ done: true, data: JSON.parse(xhr.responseText) });
-                            } catch {
-                                resolve({ done: true, data: { name: fileName } });
-                            }
-                        } else if (xhr.status === 308) {
-                            resolve({ done: false });
-                        } else if (xhr.status === 401) {
-                            reject(new Error('DRIVE_AUTH_EXPIRED'));
-                        } else {
-                            reject(new Error('分塊上傳失敗 (' + xhr.status + ')'));
-                        }
-                    };
-                    xhr.onerror = () => reject(new Error('網路中斷導致雲端上傳失敗'));
-                    xhr.send(chunk);
-                });
-
-                if (result.done) {
-                    finalFileResult = result.data;
-                    if (typeof onProgress === 'function') onProgress(100);
-                    break;
-                }
-                offset = end;
-            }
-
-            return finalFileResult;
-        }
-
-        async function uploadAttachmentToDrive(att) {
-            if (!att.fileObj) return;
-            if (!isDriveTokenValid()) {
-                att.driveStatus = 'pending_auth';
-                renderAttachedFiles();
-                return;
-            }
-
-            att.driveStatus = 'uploading';
-            att.driveProgress = 0;
-            renderAttachedFiles();
-
+        async function populateAudioInputs() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
             try {
-                const res = await uploadFileToDriveResumable(att.fileObj, att.name, att.mimeType, (pct) => {
-                    att.driveProgress = pct;
-                    const barEl = document.getElementById('driveProg_' + att.id);
-                    if (barEl) barEl.textContent = '上雲 ' + pct + '%';
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const mics = devices.filter(d => d.kind === 'audioinput');
+                const prevVal = el.selectAudioInput.value;
+                el.selectAudioInput.innerHTML = '<option value="">系統預設麥克風</option>';
+                mics.forEach((m, idx) => {
+                    if (!m.deviceId || m.deviceId === 'default') return;
+                    const opt = document.createElement('option');
+                    opt.value = m.deviceId;
+                    opt.textContent = m.label || ('麥克風裝置 ' + (idx + 1));
+                    el.selectAudioInput.appendChild(opt);
                 });
-                att.driveStatus = 'done';
-                att.driveProgress = 100;
-                att.driveFileUrl = (res && res.webViewLink) ? res.webViewLink : state.currentMeetingFolderUrl;
-            } catch (err) {
-                console.error('Drive upload error:', err);
-                att.driveStatus = err.message === 'DRIVE_AUTH_EXPIRED' ? 'pending_auth' : 'error';
-                if (att.driveStatus === 'pending_auth') {
-                    showToast('Google 登入權限已逾時，錄音已安全暫存本機，請點擊「全部補傳至雲端硬碟」。', 'warning');
-                }
-            }
-            renderAttachedFiles();
-        }
-
-        async function retryAllPendingDriveUploads() {
-            try {
-                if (!isDriveTokenValid()) {
-                    await requestDriveAccessToken(true);
-                }
-                const targets = state.attachedFiles.filter(f => f.driveStatus !== 'done');
-                if (targets.length === 0) {
-                    showToast('所有素材皆已備份至 Google 雲端硬碟。', 'info');
-                    return;
-                }
-                showToast('開始補傳 ' + targets.length + ' 個素材至雲端硬碟...', 'info');
-                for (const att of targets) {
-                    await uploadAttachmentToDrive(att);
-                }
-                showToast('補傳作業已完成！', 'success');
-            } catch (err) {
-                showToast(err.message || '雲端授權失敗，請稍後再試。', 'error');
-            }
-        }
-
-        // ============================================================
-        // 5. Gemini Files API 大檔直傳
-        // ============================================================
-        async function uploadToGeminiFilesApi(fileObj, mimeType, fileName, apiKey, onProgress) {
-            const safeMime = cleanMimeType(mimeType);
-            const startUrl = GEMINI_API_BASE + '/upload/v1beta/files?key=' + encodeURIComponent(apiKey);
-            const startRes = await fetch(startUrl, {
-                method: 'POST',
-                headers: {
-                    'X-Goog-Upload-Protocol': 'resumable',
-                    'X-Goog-Upload-Command': 'start',
-                    'X-Goog-Upload-Header-Content-Length': String(fileObj.size),
-                    'X-Goog-Upload-Header-Content-Type': safeMime,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ file: { display_name: fileName } })
-            });
-
-            if (!startRes.ok) {
-                const txt = await startRes.text().catch(() => '');
-                throw new Error('Gemini Files API 啟動上傳失敗 (' + startRes.status + '): ' + txt.slice(0, 120));
-            }
-
-            const uploadUrl = startRes.headers.get('x-goog-upload-url');
-            if (!uploadUrl) {
-                throw new Error('未取得 Gemini Files API 上傳端點');
-            }
-
-            const uploadedInfo = await new Promise((resolve, reject) => {
-                const xhr = new XMLHttpRequest();
-                xhr.open('POST', uploadUrl, true);
-                xhr.setRequestHeader('X-Goog-Upload-Offset', '0');
-                xhr.setRequestHeader('X-Goog-Upload-Command', 'upload, finalize');
-
-                xhr.upload.onprogress = (ev) => {
-                    if (ev.lengthComputable && typeof onProgress === 'function') {
-                        onProgress(Math.round((ev.loaded / ev.total) * 100));
-                    }
-                };
-
-                xhr.onload = () => {
-                    if (xhr.status >= 200 && xhr.status < 300) {
-                        try {
-                            const json = JSON.parse(xhr.responseText);
-                            resolve(json.file || json);
-                        } catch {
-                            reject(new Error('Gemini Files API 回應格式無法解析'));
-                        }
-                    } else {
-                        reject(new Error('AI 檔案串流上傳失敗 (' + xhr.status + ')'));
-                    }
-                };
-                xhr.onerror = () => reject(new Error('網路連線異常，AI 大檔上傳失敗'));
-                xhr.send(fileObj);
-            });
-
-            let fileState = uploadedInfo.state;
-            let currentInfo = uploadedInfo;
-            let pollAttempts = 0;
-
-            while (fileState === 'PROCESSING' && pollAttempts < 120) {
-                pollAttempts++;
-                setGenerateProgress('AI 正在轉碼準備「' + fileName + '」...', 50);
-                await sleep(3000);
-                const checkUrl = GEMINI_API_BASE + '/v1beta/' + currentInfo.name + '?key=' + encodeURIComponent(apiKey);
-                const checkRes = await fetch(checkUrl);
-                if (!checkRes.ok) continue;
-                const checkJson = await checkRes.json();
-                currentInfo = checkJson.file || checkJson;
-                fileState = currentInfo.state;
-            }
-
-            if (fileState === 'FAILED') {
-                const err = new Error('AI 無法處理檔案「' + fileName + '」，請確認影音編碼格式是否正確。');
-                err.code = 'GEMINI_FILE_FAILED';
-                throw err;
-            }
-
-            return {
-                mimeType: cleanMimeType(currentInfo.mimeType || safeMime),
-                fileUri: currentInfo.uri
-            };
-        }
-
-        // ============================================================
-        // 6. 多模態檔案處理、一鍵穩定錄音 (修復 AudioContext 喚醒)
-        // ============================================================
-        function formatBytes(bytes) {
-            if (bytes < 1024) return bytes + ' B';
-            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-            if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-            return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
-        }
-
-        function inferMimeType(file) {
-            const ext = (file.name.split('.').pop() || '').toLowerCase();
-            if (ext === 'webm') return 'audio/webm';
-            if (file.type) return cleanMimeType(file.type);
-            const map = {
-                mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', webm: 'audio/webm', ogg: 'audio/ogg',
-                jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic',
-                mp4: 'video/mp4', mov: 'video/quicktime', pdf: 'application/pdf'
-            };
-            return map[ext] || 'application/octet-stream';
-        }
-
-        async function handleIncomingFiles(fileListObj, autoUploadToDrive = false) {
-            const files = Array.from(fileListObj || []);
-            if (!files.length) return;
-
-            for (const file of files) {
-                const ext = (file.name.split('.').pop() || '').toLowerCase();
-                const isTextFile = ['txt', 'md', 'csv', 'srt', 'vtt'].includes(ext) || file.type.startsWith('text/');
-                const mime = isTextFile ? 'text/plain' : inferMimeType(file);
-
-                try {
-                    const textData = isTextFile ? await readFileAsText(file) : null;
-                    const item = {
-                        id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-                        name: file.name,
-                        mimeType: mime,
-                        size: file.size,
-                        kind: isTextFile ? 'text' : 'binary',
-                        textData,
-                        fileObj: file,
-                        driveStatus: isDriveTokenValid() ? 'pending' : 'local',
-                        driveProgress: 0,
-                        driveFileUrl: '',
-                        geminiFileUri: '',
-                        geminiMimeType: '',
-                        geminiApiKeyUsed: '',
-                        extractedSummary: ''
-                    };
-                    state.attachedFiles.push(item);
-                    renderAttachedFiles();
-
-                    if (autoUploadToDrive && isDriveTokenValid()) {
-                        uploadAttachmentToDrive(item);
-                    }
-                } catch (err) {
-                    console.error(err);
-                    showToast('讀取檔案「' + file.name + '」失敗。', 'error');
-                }
-            }
-        }
-
-        function readFileAsText(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(String(reader.result || ''));
-                reader.onerror = reject;
-                reader.readAsText(file, 'utf-8');
-            });
-        }
-
-        function readFileAsBase64(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    const res = String(reader.result || '');
-                    const idx = res.indexOf(',');
-                    resolve(idx >= 0 ? res.slice(idx + 1) : res);
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function renderAttachedFiles() {
-            el.fileCount.textContent = String(state.attachedFiles.length);
-            if (state.attachedFiles.length === 0) {
-                el.attachedFilesContainer.classList.add('hidden');
-                el.fileList.innerHTML = '';
-                el.btnRetryAllDrive.classList.add('hidden');
-                return;
-            }
-            el.attachedFilesContainer.classList.remove('hidden');
-            el.fileList.innerHTML = '';
-
-            const hasPendingDrive = state.attachedFiles.some(f => f.driveStatus !== 'done');
-            el.btnRetryAllDrive.classList.toggle('hidden', !hasPendingDrive);
-
-            state.attachedFiles.forEach((f) => {
-                let badgeLabel = '檔案';
-                let badgeClass = 'bg-slate-100 text-slate-700';
-                const isAudio = f.mimeType.startsWith('audio/');
-                if (isAudio) { badgeLabel = '錄音'; badgeClass = 'bg-rose-100 text-rose-700'; }
-                else if (f.mimeType.startsWith('image/')) { badgeLabel = '白板/圖檔'; badgeClass = 'bg-blue-100 text-blue-700'; }
-                else if (f.mimeType.startsWith('video/')) { badgeLabel = '錄影'; badgeClass = 'bg-purple-100 text-purple-700'; }
-                else if (f.mimeType === 'application/pdf') { badgeLabel = 'PDF'; badgeClass = 'bg-amber-100 text-amber-800'; }
-                else if (f.kind === 'text') { badgeLabel = '逐字稿'; badgeClass = 'bg-emerald-100 text-emerald-700'; }
-
-                let driveBadgeHtml = '';
-                if (f.driveStatus === 'done') {
-                    driveBadgeHtml = '<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">已上雲</span>';
-                } else if (f.driveStatus === 'uploading') {
-                    driveBadgeHtml = '<span id="driveProg_' + f.id + '" class="text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded">上雲 ' + f.driveProgress + '%</span>';
-                } else if (f.driveStatus === 'pending_auth' || f.driveStatus === 'error') {
-                    driveBadgeHtml = '<button type="button" class="retry-drive text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded cursor-pointer hover:bg-amber-100">待補傳</button>';
-                } else {
-                    driveBadgeHtml = '<span class="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">僅本機</span>';
-                }
-
-                const parsedBadgeHtml = f.extractedSummary
-                    ? '<span class="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">AI已解析</span>'
-                    : '';
-
-                const isPlaying = state.playingFileId === f.id;
-                const playBtnHtml = isAudio
-                    ? '<button type="button" class="play-audio px-2 py-0.5 rounded-md font-bold text-[10px] cursor-pointer ' + (isPlaying ? 'bg-rose-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100') + '" title="試聽確認音檔">' + (isPlaying ? '■ 停止' : '▶ 試聽') + '</button>'
-                    : '';
-
-                const row = document.createElement('div');
-                row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs';
-                row.innerHTML =
-                    '<div class="flex items-center gap-2 min-w-0 flex-1">' +
-                        '<span class="px-2 py-0.5 rounded-md font-bold shrink-0 ' + badgeClass + '">' + badgeLabel + '</span>' +
-                        '<span class="font-medium text-slate-700 truncate" title="' + escapeHtml(f.name) + '">' + escapeHtml(f.name) + '</span>' +
-                        '<span class="text-slate-400 shrink-0">(' + formatBytes(f.size) + ')</span>' +
-                    '</div>' +
-                    '<div class="flex items-center gap-1.5 shrink-0">' +
-                        playBtnHtml +
-                        parsedBadgeHtml +
-                        driveBadgeHtml +
-                        '<button type="button" class="remove-file p-1 text-slate-400 hover:text-rose-600 cursor-pointer" title="移除">' +
-                            '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>' +
-                        '</button>' +
-                    '</div>';
-
-                const playBtn = row.querySelector('.play-audio');
-                if (playBtn) playBtn.addEventListener('click', () => toggleAudioPreview(f));
-
-                const retryBtn = row.querySelector('.retry-drive');
-                if (retryBtn) {
-                    retryBtn.addEventListener('click', async () => {
-                        try {
-                            if (!isDriveTokenValid()) await requestDriveAccessToken(true);
-                            await uploadAttachmentToDrive(f);
-                        } catch (e) {
-                            showToast(e.message, 'error');
-                        }
-                    });
-                }
-                row.querySelector('.remove-file').addEventListener('click', () => {
-                    if (state.playingFileId === f.id) stopAudioPreview();
-                    state.attachedFiles = state.attachedFiles.filter(item => item.id !== f.id);
-                    renderAttachedFiles();
-                });
-                el.fileList.appendChild(row);
-            });
-        }
-
-        function startLiveAudioMeter(analyser) {
-            stopLiveAudioMeter();
-            if (!analyser) return;
-            state.analyserNode = analyser;
-            state.silentTickCount = 0;
-
-            const dataArr = new Uint8Array(analyser.frequencyBinCount);
-            el.audioMeterBox.classList.remove('hidden');
-
-            state.meterInterval = setInterval(() => {
-                if (!state.analyserNode) return;
-                state.analyserNode.getByteTimeDomainData(dataArr);
-                let sumSq = 0;
-                for (let i = 0; i < dataArr.length; i++) {
-                    const v = (dataArr[i] - 128) / 128;
-                    sumSq += v * v;
-                }
-                const rms = Math.sqrt(sumSq / dataArr.length);
-                const pct = Math.min(100, Math.round(rms * 450));
-                el.audioLevelBar.style.width = Math.max(3, pct) + '%';
-
-                if (rms > 0.005) {
-                    state.silentTickCount = 0;
-                    el.audioLevelBar.className = 'h-full bg-emerald-500 transition-all duration-75 rounded-full';
-                    el.audioMeterLabel.textContent = '收音正常（有聲音訊號）';
-                    el.audioMeterLabel.className = 'font-semibold text-emerald-700';
-                } else {
-                    state.silentTickCount++;
-                    if (state.silentTickCount >= 40) {
-                        el.audioLevelBar.className = 'h-full bg-amber-400 transition-all duration-75 rounded-full';
-                        el.audioMeterLabel.textContent = '目前環境安靜（若戴耳機聽課請先停止並勾選收錄電腦聲音）';
-                        el.audioMeterLabel.className = 'font-semibold text-amber-700';
-                    }
-                }
-            }, 120);
-        }
-
-        function stopLiveAudioMeter() {
-            if (state.meterInterval) {
-                clearInterval(state.meterInterval);
-                state.meterInterval = null;
-            }
-            state.analyserNode = null;
-            state.silentTickCount = 0;
-            el.audioMeterBox.classList.add('hidden');
-            el.audioLevelBar.style.width = '3%';
-        }
-
-        function cleanupAllRecordingStreams() {
-            stopLiveAudioMeter();
-            state.rawStreamsToStop.forEach(s => {
-                try { s.getTracks().forEach(t => t.stop()); } catch {}
-            });
-            state.rawStreamsToStop = [];
-            if (state.activeStream) {
-                try { state.activeStream.getTracks().forEach(t => t.stop()); } catch {}
-                state.activeStream = null;
-            }
-            if (state.audioMixContext) {
-                try { state.audioMixContext.close(); } catch {}
-                state.audioMixContext = null;
-            }
-        }
-
-        async function requestWakeLock() {
-            try {
-                if ('wakeLock' in navigator) {
-                    state.wakeLockSentinel = await navigator.wakeLock.request('screen');
-                    el.wakeLockBadge.textContent = '防休眠已啟動';
-                    state.wakeLockSentinel.addEventListener('release', () => {
-                        if (!state.isRecording) el.wakeLockBadge.textContent = '';
-                    });
+                if (prevVal && Array.from(el.selectAudioInput.options).some(o => o.value === prevVal)) {
+                    el.selectAudioInput.value = prevVal;
                 }
             } catch {}
         }
@@ -1654,7 +1094,8 @@
             state.recordSegmentStartTime = Date.now();
             state.audioChunks = [];
 
-            const candidateTypes = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''];
+            // Chrome 優先使用最穩定的 audio/webm;codecs=opus（避開 Chrome m4a 靜音 Bug）；Safari 自動降級為 audio/mp4
+            const candidateTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', ''];
             let chosenType = '';
             for (const t of candidateTypes) {
                 if (!t || (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(t))) {
@@ -1729,6 +1170,7 @@
             el.recordStatusText.classList.remove('text-rose-600');
             el.btnSplitSegment.disabled = true;
             el.chkIncludeSystemAudio.disabled = false;
+            el.selectAudioInput.disabled = false;
             el.recordTimer.textContent = '00:00';
         }
 
@@ -1748,6 +1190,15 @@
                     analyser.fftSize = 256;
 
                     const includeSystem = el.chkIncludeSystemAudio.checked;
+                    const selectedMicId = el.selectAudioInput.value;
+                    const micConstraints = {
+                        echoCancellation: false,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    };
+                    if (selectedMicId) {
+                        micConstraints.deviceId = { exact: selectedMicId };
+                    }
 
                     if (includeSystem) {
                         if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
@@ -1775,9 +1226,7 @@
 
                         let micStream = null;
                         try {
-                            micStream = await navigator.mediaDevices.getUserMedia({
-                                audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true }
-                            });
+                            micStream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints });
                             state.rawStreamsToStop.push(micStream);
                         } catch {}
 
@@ -1811,9 +1260,7 @@
                         }
                         let micStream;
                         try {
-                            micStream = await navigator.mediaDevices.getUserMedia({
-                                audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true }
-                            });
+                            micStream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints });
                         } catch {
                             micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                         }
@@ -1827,6 +1274,7 @@
                         micSrc.connect(analyser);
                     }
 
+                    populateAudioInputs();
                     state.isRecording = true;
                     state.isSwitchingSegment = false;
                     state.segmentIndex = 0;
@@ -1846,6 +1294,7 @@
                     el.recordStatusText.classList.add('text-rose-600');
                     el.btnSplitSegment.disabled = false;
                     el.chkIncludeSystemAudio.disabled = true;
+                    el.selectAudioInput.disabled = true;
 
                     state.recordTimerInterval = setInterval(() => {
                         const sec = Math.floor((Date.now() - state.recordTotalStartTime) / 1000);
@@ -2959,6 +2408,10 @@
         initDefaultDateTime();
         bindEvents();
         updateDriveAuthUi();
+        populateAudioInputs();
+        if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+            navigator.mediaDevices.addEventListener('devicechange', populateAudioInputs);
+        }
         initFirebaseIfAvailable();
     </script>
 </body>
