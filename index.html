@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.7</title>
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.8</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Identity Services (OAuth 2.0 for Google Drive API) -->
@@ -225,10 +225,10 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v2.7 線上課收音＋音量表
+                            v2.8 簡約穩定版
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">電腦系統音直錄 · 即時音量監測 · 零腦補分段解析</p>
+                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">一鍵穩定收音 · 免費無限時長分段 · 嚴格企業公文</p>
                 </div>
             </div>
 
@@ -320,7 +320,7 @@
 
                     <div>
                         <label for="metaAttendees" class="block text-xs font-semibold text-slate-600 mb-1">出席 / 列席人員</label>
-                        <input id="metaAttendees" type="text" placeholder="例如：品保部林協理、採購部王經理（若為課程可填學員或留空）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        <input id="metaAttendees" type="text" placeholder="例如：品保部林協理、採購部王經理（若為課程可留空）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -354,7 +354,7 @@
                         <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center">2</span>
                         <h2 class="font-bold text-slate-800 text-sm sm:text-base">多模態會議素材</h2>
                     </div>
-                    <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">支援試聽＋音量監測</span>
+                    <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">支援試聽＋自動轉檔</span>
                 </div>
 
                 <div class="p-5 space-y-4">
@@ -365,25 +365,11 @@
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                         </div>
                         <p class="text-sm font-semibold text-slate-700">方案 A：上傳手機語音備忘錄 / 影片 / 簡報截圖 / PDF</p>
-                        <p class="text-xs text-slate-500 mt-1">支援 MP3/M4A/WAV/WebM（最高 2GB）、MP4 影片與白板照；上傳後可點 ▶ 試聽確認內容</p>
+                        <p class="text-xs text-slate-500 mt-1">支援 MP3/M4A/WAV/WebM（最高 2GB）、MP4 影片與白板照；上傳後可點 ▶ 試聽確認</p>
                     </div>
 
-                    <!-- 方案 B：雙模式錄音＋即時音量監測 -->
+                    <!-- 方案 B：極簡一鍵錄音 -->
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                        <!-- 收音模式切換 -->
-                        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/80">
-                            <button id="btnModeMic" type="button" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-navy-900 shadow-xs transition cursor-pointer">
-                                實體會議（麥克風）
-                            </button>
-                            <button id="btnModeOnline" type="button" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-navy-900 transition cursor-pointer">
-                                線上課程（錄電腦聲音）
-                            </button>
-                        </div>
-
-                        <div id="onlineModeTip" class="hidden px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-900">
-                            按下錄音後，請選擇上課的「分頁」或「整個螢幕」，並<strong>務必勾選視窗左下角的「同時分享分頁音訊 / 系統音訊」</strong>，就算戴耳機也能清晰錄下老師聲音！
-                        </div>
-
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-3 min-w-0">
                                 <button id="btnToggleRecord" type="button" class="w-11 h-11 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shrink-0 transition-all shadow-sm cursor-pointer" title="開始或停止即時錄音">
@@ -391,25 +377,28 @@
                                     <svg id="iconStop" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
                                 </button>
                                 <div class="min-w-0">
-                                    <p id="recordStatusText" class="text-xs sm:text-sm font-semibold text-slate-800 truncate">方案 B：實體會議室即時錄音</p>
-                                    <p class="text-[11px] text-slate-500">每 20 分鐘自動切片備份 · 內建即時音量監測</p>
+                                    <p id="recordStatusText" class="text-xs sm:text-sm font-semibold text-slate-800 truncate">方案 B：一鍵開始現場即時錄音</p>
+                                    <p class="text-[11px] text-slate-500">每 20 分鐘自動切片備份 · 關閉回音消除清晰收音</p>
                                 </div>
                             </div>
                             <span id="recordTimer" class="font-mono text-sm font-bold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shrink-0">00:00</span>
                         </div>
 
-                        <!-- 即時音量跳動條 (杜絕無聲白錄) -->
-                        <div id="audioMeterBox" class="hidden space-y-1.5 pt-1">
+                        <!-- 選配勾選：僅戴耳機聽電腦線上課時才需要打勾 -->
+                        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none pl-1">
+                            <input id="chkIncludeSystemAudio" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 cursor-pointer">
+                            <span>同時收錄電腦系統聲音（僅限戴耳機聽線上課時勾選）</span>
+                        </label>
+
+                        <!-- 簡約即時音量條 -->
+                        <div id="audioMeterBox" class="hidden space-y-1">
                             <div class="flex items-center justify-between text-[11px]">
-                                <span id="audioMeterLabel" class="font-semibold text-emerald-700">收音訊號監測中...</span>
-                                <span id="wakeLockBadge" class="font-bold text-emerald-700"></span>
+                                <span id="audioMeterLabel" class="font-semibold text-emerald-700">收音正常</span>
+                                <span id="wakeLockBadge" class="font-semibold text-emerald-700"></span>
                             </div>
-                            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                                <div id="audioLevelBar" class="h-full bg-emerald-500 transition-all duration-75 rounded-full" style="width: 2%"></div>
+                            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="audioLevelBar" class="h-full bg-emerald-500 transition-all duration-75 rounded-full" style="width: 3%"></div>
                             </div>
-                            <p id="silenceWarningText" class="hidden text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
-                                警告：已連續數秒偵測不到聲音！若您在聽線上課，請改切「線上課程（錄電腦聲音）」模式並勾選分享音訊。
-                            </p>
                         </div>
 
                         <div class="grid grid-cols-2 gap-2">
@@ -446,20 +435,6 @@
                             </div>
                         </div>
                         <textarea id="rawNotes" rows="5" placeholder="可直接貼上逐字稿、課程重點或補充備註（若全部在錄音檔與簡報照片裡，此欄留空即可）..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-y transition"></textarea>
-                    </div>
-
-                    <!-- 規格保障清單 -->
-                    <div class="p-3.5 rounded-xl bg-navy-50 border border-navy-100 text-xs text-navy-800 space-y-1.5">
-                        <div class="font-bold flex items-center gap-1.5 text-navy-900">
-                            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            v2.7 線上課系統收音 ＋ 即時音量監測防呆
-                        </div>
-                        <div class="grid grid-cols-2 gap-1.5 text-[11px] text-navy-700 pt-0.5">
-                            <span>• 收音：支援電腦分頁系統音</span>
-                            <span>• 防呆：綠條跳動即代表有聲</span>
-                            <span>• 音訊：內建試聽＋自動轉 WAV</span>
-                            <span>• 內容：100% 忠於錄音不腦補</span>
-                        </div>
                     </div>
 
                     <!-- 進度列 -->
@@ -561,11 +536,7 @@
                     </table>
 
                     <p class="level-1">壹、核心摘要</p>
-                    <p class="level-2">本系統專為企業顧問、跨部門會議及線上進修課程設計，產出之文件皆嚴格遵循企業正式公文規範：全面採用微軟正黑體 14pt、純黑字色（#000000）及標準中式階層編號，並自動消除所有 AI 對話痕跡。</p>
-
-                    <p class="level-1">貳、收音模式說明</p>
-                    <p class="level-2">一、實體會議室請選用「實體會議（麥克風）」模式；線上視訊課程或會議請切換為「線上課程（錄電腦聲音）」並勾選分享音訊，即可完整收錄講師聲音。</p>
-                    <p class="level-2">二、錄音期間請留意即時音量跳動條，確認綠條隨語音跳動即可安心錄製，結束後亦可點選試聽確認。</p>
+                    <p class="level-2">本系統專為企業會議與課程記錄設計，全面採用微軟正黑體 14pt、純黑字色（#000000）與標準中式階層編號，並自動消除所有 AI 對話痕跡。</p>
                 </div>
             </div>
         </section>
@@ -575,7 +546,7 @@
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="font-medium text-slate-600">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v2.7 · System Audio Capture &amp; Live Meter</p>
+            <p class="text-slate-400">專業會議記錄產生器 v2.8 · Simple &amp; Reliable Audio Engine</p>
         </div>
     </footer>
 
@@ -731,7 +702,6 @@
 
             isGenerating: false,
 
-            recordMode: 'mic', // 'mic' | 'online'
             isRecording: false,
             isSwitchingSegment: false,
             activeStream: null,
@@ -783,9 +753,7 @@
             btnClearFiles: document.getElementById('btnClearFiles'),
             btnRetryAllDrive: document.getElementById('btnRetryAllDrive'),
 
-            btnModeMic: document.getElementById('btnModeMic'),
-            btnModeOnline: document.getElementById('btnModeOnline'),
-            onlineModeTip: document.getElementById('onlineModeTip'),
+            chkIncludeSystemAudio: document.getElementById('chkIncludeSystemAudio'),
             btnToggleRecord: document.getElementById('btnToggleRecord'),
             iconMic: document.getElementById('iconMic'),
             iconStop: document.getElementById('iconStop'),
@@ -794,7 +762,6 @@
             audioMeterBox: document.getElementById('audioMeterBox'),
             audioMeterLabel: document.getElementById('audioMeterLabel'),
             audioLevelBar: document.getElementById('audioLevelBar'),
-            silenceWarningText: document.getElementById('silenceWarningText'),
             wakeLockBadge: document.getElementById('wakeLockBadge'),
             btnSplitSegment: document.getElementById('btnSplitSegment'),
             btnOpenCamera: document.getElementById('btnOpenCamera'),
@@ -1429,7 +1396,7 @@
         }
 
         // ============================================================
-        // 6. 多模態檔案處理、雙模式錄音、即時音量條、內嵌拍白板
+        // 6. 多模態檔案處理、一鍵穩定錄音 (修復 AudioContext 喚醒)
         // ============================================================
         function formatBytes(bytes) {
             if (bytes < 1024) return bytes + ' B';
@@ -1596,72 +1563,41 @@
             });
         }
 
-        function setRecordMode(mode) {
-            if (state.isRecording) {
-                showToast('請先停止目前錄音再切換收音模式。', 'warning');
-                return;
-            }
-            state.recordMode = mode;
-            if (mode === 'mic') {
-                el.btnModeMic.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-navy-900 shadow-xs transition cursor-pointer';
-                el.btnModeOnline.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-navy-900 transition cursor-pointer';
-                el.onlineModeTip.classList.add('hidden');
-                el.recordStatusText.textContent = '方案 B：實體會議室即時錄音';
-            } else {
-                el.btnModeOnline.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-xs transition cursor-pointer';
-                el.btnModeMic.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-navy-900 transition cursor-pointer';
-                el.onlineModeTip.classList.remove('hidden');
-                el.recordStatusText.textContent = '方案 B：線上課程 / 視訊系統收音';
-            }
-        }
-
-        function startLiveAudioMeter(stream) {
+        function startLiveAudioMeter(analyser) {
             stopLiveAudioMeter();
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                const ctx = state.audioMixContext || new AudioCtx();
-                const src = ctx.createMediaStreamSource(stream);
-                const analyser = ctx.createAnalyser();
-                analyser.fftSize = 256;
-                src.connect(analyser);
-                state.analyserNode = analyser;
-                state.silentTickCount = 0;
+            if (!analyser) return;
+            state.analyserNode = analyser;
+            state.silentTickCount = 0;
 
-                const dataArr = new Uint8Array(analyser.frequencyBinCount);
-                el.audioMeterBox.classList.remove('hidden');
-                el.silenceWarningText.classList.add('hidden');
+            const dataArr = new Uint8Array(analyser.frequencyBinCount);
+            el.audioMeterBox.classList.remove('hidden');
 
-                state.meterInterval = setInterval(() => {
-                    if (!state.analyserNode) return;
-                    state.analyserNode.getByteTimeDomainData(dataArr);
-                    let sumSq = 0;
-                    for (let i = 0; i < dataArr.length; i++) {
-                        const v = (dataArr[i] - 128) / 128;
-                        sumSq += v * v;
+            state.meterInterval = setInterval(() => {
+                if (!state.analyserNode) return;
+                state.analyserNode.getByteTimeDomainData(dataArr);
+                let sumSq = 0;
+                for (let i = 0; i < dataArr.length; i++) {
+                    const v = (dataArr[i] - 128) / 128;
+                    sumSq += v * v;
+                }
+                const rms = Math.sqrt(sumSq / dataArr.length);
+                const pct = Math.min(100, Math.round(rms * 450));
+                el.audioLevelBar.style.width = Math.max(3, pct) + '%';
+
+                if (rms > 0.005) {
+                    state.silentTickCount = 0;
+                    el.audioLevelBar.className = 'h-full bg-emerald-500 transition-all duration-75 rounded-full';
+                    el.audioMeterLabel.textContent = '收音正常（有聲音訊號）';
+                    el.audioMeterLabel.className = 'font-semibold text-emerald-700';
+                } else {
+                    state.silentTickCount++;
+                    if (state.silentTickCount >= 40) {
+                        el.audioLevelBar.className = 'h-full bg-amber-400 transition-all duration-75 rounded-full';
+                        el.audioMeterLabel.textContent = '目前環境安靜（若戴耳機聽課請先停止並勾選收錄電腦聲音）';
+                        el.audioMeterLabel.className = 'font-semibold text-amber-700';
                     }
-                    const rms = Math.sqrt(sumSq / dataArr.length);
-                    const pct = Math.min(100, Math.round(rms * 420));
-                    el.audioLevelBar.style.width = Math.max(3, pct) + '%';
-
-                    if (rms > 0.008) {
-                        state.silentTickCount = 0;
-                        el.audioLevelBar.className = 'h-full bg-emerald-500 transition-all duration-75 rounded-full';
-                        el.audioMeterLabel.textContent = '收音正常（偵測到清晰聲音訊號）';
-                        el.audioMeterLabel.className = 'font-semibold text-emerald-700';
-                        el.silenceWarningText.classList.add('hidden');
-                    } else {
-                        state.silentTickCount++;
-                        if (state.silentTickCount >= 40) { // ~6 seconds of silence
-                            el.audioLevelBar.className = 'h-full bg-amber-400 transition-all duration-75 rounded-full';
-                            el.audioMeterLabel.textContent = '目前幾乎無聲音訊號';
-                            el.audioMeterLabel.className = 'font-semibold text-amber-700';
-                            el.silenceWarningText.classList.remove('hidden');
-                        }
-                    }
-                }, 150);
-            } catch (err) {
-                console.warn('Audio meter init failed:', err);
-            }
+                }
+            }, 120);
         }
 
         function stopLiveAudioMeter() {
@@ -1672,8 +1608,7 @@
             state.analyserNode = null;
             state.silentTickCount = 0;
             el.audioMeterBox.classList.add('hidden');
-            el.silenceWarningText.classList.add('hidden');
-            el.audioLevelBar.style.width = '2%';
+            el.audioLevelBar.style.width = '3%';
         }
 
         function cleanupAllRecordingStreams() {
@@ -1696,7 +1631,7 @@
             try {
                 if ('wakeLock' in navigator) {
                     state.wakeLockSentinel = await navigator.wakeLock.request('screen');
-                    el.wakeLockBadge.textContent = '螢幕防休眠已啟動';
+                    el.wakeLockBadge.textContent = '防休眠已啟動';
                     state.wakeLockSentinel.addEventListener('release', () => {
                         if (!state.isRecording) el.wakeLockBadge.textContent = '';
                     });
@@ -1750,11 +1685,10 @@
                 const ext = (actualMime.includes('mp4') || actualMime.includes('m4a')) ? 'm4a' : 'webm';
                 const ts = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
                 const segLabel = String(currentSegIdx).padStart(2, '0');
-                const prefix = state.recordMode === 'online' ? '線上課程錄音' : '現場錄音';
                 if (blob.size > 0) {
-                    const file = new File([blob], prefix + '_第' + segLabel + '段_' + ts + '.' + ext, { type: actualMime });
+                    const file = new File([blob], '現場錄音_第' + segLabel + '段_' + ts + '.' + ext, { type: actualMime });
                     await handleIncomingFiles([file], true);
-                    showToast('第 ' + segLabel + ' 段錄音已封存' + (isDriveTokenValid() ? '並開始背景備份至雲端硬碟' : '（可點 ▶ 試聽確認）') + '。', 'success');
+                    showToast('第 ' + segLabel + ' 段錄音已封存' + (isDriveTokenValid() ? '並背景上雲' : '（可點 ▶ 試聽）') + '。', 'success');
                 }
 
                 if (state.isRecording && state.isSwitchingSegment) {
@@ -1791,58 +1725,77 @@
             el.btnToggleRecord.classList.remove('recording-pulse');
             el.iconMic.classList.remove('hidden');
             el.iconStop.classList.add('hidden');
-            el.recordStatusText.textContent = state.recordMode === 'online'
-                ? '方案 B：線上課程 / 視訊系統收音'
-                : '方案 B：實體會議室即時錄音';
+            el.recordStatusText.textContent = '方案 B：一鍵開始現場即時錄音';
             el.recordStatusText.classList.remove('text-rose-600');
             el.btnSplitSegment.disabled = true;
+            el.chkIncludeSystemAudio.disabled = false;
             el.recordTimer.textContent = '00:00';
         }
 
         async function toggleLiveRecording() {
             if (!state.isRecording) {
                 try {
+                    // 關鍵修復：在使用者點擊當下立刻建立並喚醒 AudioContext，避免 Chrome 休眠成靜音
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    const audioCtx = new AudioCtx();
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume().catch(() => {});
+                    }
+                    state.audioMixContext = audioCtx;
                     state.rawStreamsToStop = [];
-                    if (state.recordMode === 'online') {
+
+                    const analyser = audioCtx.createAnalyser();
+                    analyser.fftSize = 256;
+
+                    const includeSystem = el.chkIncludeSystemAudio.checked;
+
+                    if (includeSystem) {
                         if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-                            showToast('此裝置不支援擷取電腦系統音訊（請在電腦版 Chrome/Edge 使用）。', 'error');
+                            cleanupAllRecordingStreams();
+                            showToast('此裝置不支援收錄電腦系統音訊，請取消勾選後直接用麥克風錄音。', 'warning');
                             return;
                         }
                         const displayStream = await navigator.mediaDevices.getDisplayMedia({
                             video: true,
-                            audio: {
-                                echoCancellation: false,
-                                noiseSuppression: false,
-                                autoGainControl: false
-                            }
+                            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
                         });
                         state.rawStreamsToStop.push(displayStream);
 
                         const sysAudioTracks = displayStream.getAudioTracks();
                         if (sysAudioTracks.length === 0) {
                             cleanupAllRecordingStreams();
-                            showToast('未偵測到系統音訊！請重新點擊錄音，並務必勾選視窗左下角「同時分享分頁音訊 / 系統音訊」。', 'error');
+                            showToast('您未勾選「同時分享音訊」，請重按錄音並勾選左下角分享音訊！', 'error');
                             return;
                         }
 
-                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                        const mixCtx = new AudioCtx();
-                        state.audioMixContext = mixCtx;
-                        const dest = mixCtx.createMediaStreamDestination();
-
-                        const sysSrc = mixCtx.createMediaStreamSource(new MediaStream(sysAudioTracks));
-                        sysSrc.connect(dest);
-
-                        try {
-                            const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                            state.rawStreamsToStop.push(micStream);
-                            const micSrc = mixCtx.createMediaStreamSource(micStream);
-                            micSrc.connect(dest);
-                        } catch {
-                            showToast('已純粹收錄電腦系統／講師聲音（未疊加麥克風）。', 'info');
+                        // 再次確保 AudioContext 處於 running 狀態
+                        if (audioCtx.state === 'suspended') {
+                            await audioCtx.resume();
                         }
 
-                        state.activeStream = dest.stream;
+                        let micStream = null;
+                        try {
+                            micStream = await navigator.mediaDevices.getUserMedia({
+                                audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true }
+                            });
+                            state.rawStreamsToStop.push(micStream);
+                        } catch {}
+
+                        const sysOnlyStream = new MediaStream(sysAudioTracks);
+                        const sysSrc = audioCtx.createMediaStreamSource(sysOnlyStream);
+                        sysSrc.connect(analyser);
+
+                        if (micStream) {
+                            const dest = audioCtx.createMediaStreamDestination();
+                            sysSrc.connect(dest);
+                            const micSrc = audioCtx.createMediaStreamSource(micStream);
+                            micSrc.connect(dest);
+                            micSrc.connect(analyser);
+                            state.activeStream = dest.stream;
+                        } else {
+                            // 若無麥克風，直接錄製原始系統音訊軌（最不失真、絕不靜音）
+                            state.activeStream = sysOnlyStream;
+                        }
 
                         const vTrack = displayStream.getVideoTracks()[0];
                         if (vTrack) {
@@ -1852,23 +1805,26 @@
                         }
                     } else {
                         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                            cleanupAllRecordingStreams();
                             showToast('目前瀏覽器不支援麥克風錄音，請改用方案 A 上傳音檔。', 'error');
                             return;
                         }
                         let micStream;
                         try {
                             micStream = await navigator.mediaDevices.getUserMedia({
-                                audio: {
-                                    echoCancellation: false,
-                                    noiseSuppression: true,
-                                    autoGainControl: true
-                                }
+                                audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true }
                             });
                         } catch {
                             micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                         }
                         state.rawStreamsToStop.push(micStream);
                         state.activeStream = micStream;
+
+                        if (audioCtx.state === 'suspended') {
+                            await audioCtx.resume();
+                        }
+                        const micSrc = audioCtx.createMediaStreamSource(micStream);
+                        micSrc.connect(analyser);
                     }
 
                     state.isRecording = true;
@@ -1877,17 +1833,19 @@
                     state.recordTotalStartTime = Date.now();
 
                     await requestWakeLock();
-                    startLiveAudioMeter(state.activeStream);
+                    startLiveAudioMeter(analyser);
                     startRecorderSegment();
 
                     el.btnToggleRecord.classList.add('recording-pulse');
                     el.iconMic.classList.add('hidden');
+                    el.iconStop.classList.add('hidden');
                     el.iconStop.classList.remove('hidden');
-                    el.recordStatusText.textContent = state.recordMode === 'online'
-                        ? '線上課程收音中...（電腦聲音＋麥克風）'
-                        : '現場麥克風錄音中... 每 20 分鐘自動切片';
+                    el.recordStatusText.textContent = includeSystem
+                        ? '正在錄音（電腦聲音＋麥克風）...'
+                        : '正在錄音中... 每 20 分鐘自動切片';
                     el.recordStatusText.classList.add('text-rose-600');
                     el.btnSplitSegment.disabled = false;
+                    el.chkIncludeSystemAudio.disabled = true;
 
                     state.recordTimerInterval = setInterval(() => {
                         const sec = Math.floor((Date.now() - state.recordTotalStartTime) / 1000);
@@ -1903,7 +1861,7 @@
                 } catch (err) {
                     console.error(err);
                     cleanupAllRecordingStreams();
-                    showToast('錄音啟動取消或權限未允許。', 'warning');
+                    showToast('錄音啟動取消或麥克風權限未允許。', 'warning');
                 }
             } else {
                 await stopRecordingGracefully();
@@ -2909,8 +2867,6 @@
             });
             el.btnRetryAllDrive.addEventListener('click', retryAllPendingDriveUploads);
 
-            el.btnModeMic.addEventListener('click', () => setRecordMode('mic'));
-            el.btnModeOnline.addEventListener('click', () => setRecordMode('online'));
             el.btnToggleRecord.addEventListener('click', toggleLiveRecording);
             el.btnSplitSegment.addEventListener('click', rotateRecordingSegment);
             el.btnOpenCamera.addEventListener('click', openInlineCamera);
