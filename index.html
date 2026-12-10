@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.3</title>
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v2.4</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Identity Services (OAuth 2.0 for Google Drive API) -->
@@ -35,7 +35,6 @@
         }
     </script>
     <style>
-        /* UI Base Styling */
         body {
             font-family: 'Inter', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
             background-color: #f1f5f9;
@@ -125,19 +124,16 @@
             text-align: left !important;
         }
 
-        /* 階層縮排樣式 */
         .corporate-paper .level-1 { margin-left: 0; font-weight: 700; margin-top: 14pt; }
         .corporate-paper .level-2 { margin-left: 1.2em; margin-top: 6pt; }
         .corporate-paper .level-3 { margin-left: 2.4em; margin-top: 4pt; }
         .corporate-paper .level-4 { margin-left: 3.6em; margin-top: 2pt; }
 
-        /* 客製化捲軸 */
         ::-webkit-scrollbar { width: 7px; height: 7px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-        /* 錄音脈衝動畫 */
         @keyframes pulse-ring {
             0% { transform: scale(0.92); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
             70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
@@ -147,7 +143,6 @@
             animation: pulse-ring 1.5s infinite;
         }
 
-        /* 列印 / 匯出 PDF 專用樣式：只印出純淨企業公文並支援多頁分頁 */
         @media print {
             body {
                 display: block !important;
@@ -201,25 +196,12 @@
                 border: none !important;
                 background-color: #ffffff !important;
             }
-            #corporateDocCanvas table {
-                page-break-inside: auto;
-            }
-            #corporateDocCanvas thead {
-                display: table-header-group;
-            }
-            #corporateDocCanvas tr {
-                page-break-inside: avoid;
-                break-inside: avoid;
-            }
+            #corporateDocCanvas table { page-break-inside: auto; }
+            #corporateDocCanvas thead { display: table-header-group; }
+            #corporateDocCanvas tr { page-break-inside: avoid; break-inside: avoid; }
             #corporateDocCanvas h1,
-            #corporateDocCanvas .level-1 {
-                page-break-after: avoid;
-                break-after: avoid;
-            }
-            @page {
-                size: A4 portrait;
-                margin: 15mm;
-            }
+            #corporateDocCanvas .level-1 { page-break-after: avoid; break-after: avoid; }
+            @page { size: A4 portrait; margin: 15mm; }
         }
     </style>
 </head>
@@ -228,7 +210,6 @@
     <!-- ==================== 頂部導覽列 ==================== -->
     <header class="sticky top-0 z-30 bg-navy-900 text-white shadow-lg border-b border-navy-700">
         <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-            <!-- 品牌 Logo 與標題 -->
             <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md shrink-0 border border-white/15" aria-label="專業會議記錄產生器 Logo">
                     <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -244,41 +225,35 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v2.3 Map-Reduce
+                            v2.4 Audio-Safe
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">無限時長分段解析 · 邊錄邊拍白板 · 免費版防塞車引擎</p>
+                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">無限時長分段解析 · WebM自動轉檔 · 邊錄邊拍白板</p>
                 </div>
             </div>
 
-            <!-- 右側功能按鈕列 -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <!-- Google 雲端硬碟直連按鈕 -->
                 <button id="btnGoogleAuth" type="button" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-100 text-xs sm:text-sm font-medium border border-navy-600 transition-colors cursor-pointer" title="連結個人 Google 雲端硬碟">
                     <span id="driveAuthDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
                     <span id="googleAuthText" class="truncate max-w-[96px] sm:max-w-none">連結雲端硬碟</span>
                 </button>
 
-                <!-- 雲端資料夾捷徑（登入建夾後顯示） -->
                 <a id="btnOpenDriveFolder" href="#" target="_blank" rel="noopener noreferrer" class="hidden items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-colors" title="開啟本場會議 Google 雲端資料夾">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
                     <span class="hidden md:inline">開啟資料夾</span>
                 </a>
 
-                <!-- 雲端狀態指示（內部工作階段） -->
                 <div id="cloudStatusBadge" class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-800 border border-navy-700 text-xs text-slate-300" title="歷史檔案櫃狀態">
                     <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
                     <span id="cloudStatusText">單次工作階段模式</span>
                 </div>
 
-                <!-- 歷史紀錄按鈕 -->
                 <button id="btnOpenHistory" type="button" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-100 text-xs sm:text-sm font-medium border border-navy-600 transition-colors cursor-pointer" title="歷史紀錄">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span class="hidden sm:inline">歷史紀錄</span>
                     <span id="historyCountBadge" class="px-1.5 py-0.2 bg-blue-600 text-white rounded-full text-[10px] font-bold">0</span>
                 </button>
 
-                <!-- 雲端設定按鈕 -->
                 <button id="btnOpenSettings" type="button" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-100 text-xs sm:text-sm font-medium border border-navy-600 transition-colors cursor-pointer" title="雲端設定">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     <span class="hidden sm:inline">雲端設定</span>
@@ -371,28 +346,28 @@
                 </div>
             </div>
 
-            <!-- 卡片 2：多模態素材輸入中心 (方案 A 大檔直傳 + 方案 B 現場錄音與拍白板) -->
+            <!-- 卡片 2：多模態素材輸入中心 -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                 <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center">2</span>
                         <h2 class="font-bold text-slate-800 text-sm sm:text-base">多模態會議素材</h2>
                     </div>
-                    <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">無限時長分段解析</span>
+                    <span class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold">WebM 自動轉檔保護</span>
                 </div>
 
                 <div class="p-5 space-y-4">
-                    <!-- 方案 A：大檔多模態拖曳上傳區 -->
+                    <!-- 方案 A -->
                     <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 rounded-2xl p-5 text-center transition-all cursor-pointer">
-                        <input id="fileInput" type="file" multiple accept="audio/*,video/*,image/*,.txt,.md,.csv,.srt,.vtt,.pdf,.m4a" class="hidden">
+                        <input id="fileInput" type="file" multiple accept="audio/*,video/*,image/*,.txt,.md,.csv,.srt,.vtt,.pdf,.m4a,.webm" class="hidden">
                         <div class="w-11 h-11 mx-auto mb-2.5 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                         </div>
                         <p class="text-sm font-semibold text-slate-700">方案 A：上傳手機語音備忘錄 / 影片 / 照片 / PDF</p>
-                        <p class="text-xs text-slate-500 mt-1">支援長會議 MP3/M4A/WAV（最高 2GB）、MP4 會議影片、簡報白板照與逐字稿；多檔自動分段解析再總彙整</p>
+                        <p class="text-xs text-slate-500 mt-1">支援 MP3/M4A/WAV/WebM（最高 2GB）、MP4 影片與白板照；多檔自動分段解析，WebM 自動轉標準 WAV 防失敗</p>
                     </div>
 
-                    <!-- 方案 B：現場即時錄音 ＋ 不中斷拍白板模組 -->
+                    <!-- 方案 B -->
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-3 min-w-0">
@@ -402,13 +377,12 @@
                                 </button>
                                 <div class="min-w-0">
                                     <p id="recordStatusText" class="text-xs sm:text-sm font-semibold text-slate-800 truncate">方案 B：現場即時錄音（每 20 分鐘自動分段上雲）</p>
-                                    <p class="text-[11px] text-slate-500">32kbps 語音壓縮 · 不限時長 · 錄音中可隨時拍白板</p>
+                                    <p class="text-[11px] text-slate-500">優先 M4A 編碼 · 不限時長 · 錄音中可隨時拍白板</p>
                                 </div>
                             </div>
                             <span id="recordTimer" class="font-mono text-sm font-bold text-slate-700 bg-white px-2.5 py-1 rounded-lg border border-slate-200 shrink-0">00:00</span>
                         </div>
 
-                        <!-- 錄音中狀態提示與操作按鈕列 -->
                         <div id="recordWarningBanner" class="hidden px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-center justify-between gap-2">
                             <span>請保持停留在此畫面；鎖屏或切換 App 會暫停網頁收音（重要長會議建議改用手機內建錄音後從方案 A 上傳）。</span>
                             <span id="wakeLockBadge" class="shrink-0 font-bold text-emerald-700"></span>
@@ -426,7 +400,7 @@
                         </div>
                     </div>
 
-                    <!-- 已附加檔案清單（含 Drive 上傳狀態與 AI 分段解析快取標記） -->
+                    <!-- 已附加檔案清單 -->
                     <div id="attachedFilesContainer" class="hidden space-y-2">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="text-xs font-semibold text-slate-600">已載入素材 (<span id="fileCount">0</span>)</span>
@@ -450,21 +424,21 @@
                         <textarea id="rawNotes" rows="6" placeholder="可直接貼上 Zoom/Teams 逐字稿、外語會議紀錄草稿、白板文字抄錄，或交代 AI 需特別強調的決議與追蹤事項..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-y transition"></textarea>
                     </div>
 
-                    <!-- 嚴格公文規格保障清單 -->
+                    <!-- 規格保障清單 -->
                     <div class="p-3.5 rounded-xl bg-navy-50 border border-navy-100 text-xs text-navy-800 space-y-1.5">
                         <div class="font-bold flex items-center gap-1.5 text-navy-900">
                             <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            免費無限時長 Map-Reduce 引擎 ＋ 企業公文檢核
+                            免費無限時長 Map-Reduce 引擎 ＋ 自動音訊轉檔
                         </div>
                         <div class="grid grid-cols-2 gap-1.5 text-[11px] text-navy-700 pt-0.5">
                             <span>• 字型：微軟正黑體 14pt</span>
                             <span>• 字色：純黑 (#000000)</span>
-                            <span>• 長會議：逐段解析再彙整</span>
+                            <span>• 音訊：WebM 自動轉標準 WAV</span>
                             <span>• 容錯：斷點快取＋自動備援</span>
                         </div>
                     </div>
 
-                    <!-- 大檔上傳與 AI 解析進度列 -->
+                    <!-- 進度列 -->
                     <div id="generateProgressBox" class="hidden p-3.5 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
                         <div class="flex items-center justify-between text-xs font-semibold text-blue-900">
                             <span id="generateProgressText">正在準備多模態素材...</span>
@@ -488,7 +462,6 @@
         <!-- 右欄：企業公文 WYSIWYG 預覽、編輯與匯出區 (7/12) -->
         <section id="panelPreview" class="hidden lg:block lg:col-span-7 space-y-4">
 
-            <!-- 工具列與合規檢核條 -->
             <div id="previewToolbar" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2.5">
                     <div class="flex flex-wrap items-center gap-2">
@@ -507,7 +480,6 @@
                     </span>
                 </div>
 
-                <!-- 匯出與歸檔操作鈕 -->
                 <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                     <button id="btnExportWord" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -536,7 +508,6 @@
                 </div>
             </div>
 
-            <!-- A4 擬真企業公文紙張預覽區 -->
             <div id="docPaperWrapper" class="bg-slate-200/80 rounded-2xl p-3 sm:p-6 border border-slate-300/80 overflow-x-auto">
                 <div id="corporateDocCanvas" contenteditable="true" spellcheck="false" class="corporate-paper rounded-sm" aria-label="企業公文會議記錄編輯區">
                     <h1>會議記錄</h1>
@@ -569,7 +540,7 @@
                     <p class="level-2">本系統專為企業顧問、跨部門團隊及跨國專案設計，產出之文件皆嚴格遵循企業正式公文規範：全面採用微軟正黑體 14pt、純黑字色（#000000）及標準中式階層編號，並自動消除所有 AI 對話痕跡與非正式符號。</p>
 
                     <p class="level-1">貳、議題討論重點</p>
-                    <p class="level-2">一、內建免費無限時長 Map-Reduce 引擎：多段錄音與多張白板照將逐段輕量解析後再彙整為單一公文，大幅降低長會議觸發伺服器壅塞之機率。</p>
+                    <p class="level-2">一、內建免費無限時長 Map-Reduce 引擎與自動音訊轉檔：多段錄音與白板照將逐段輕量解析後再彙整，瀏覽器 WebM 錄音將自動轉為標準 WAV 格式，徹底避免 AI 轉碼失敗。</p>
                     <p class="level-2">二、若原始素材包含英語、日語或其他外語對話，系統將依據所選設定精準翻譯為台灣企業正式商務用語。</p>
 
                     <p class="level-1">參、決議事項</p>
@@ -604,11 +575,11 @@
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="font-medium text-slate-600">© 2020 TonyStudio (TONY 楊文澤顧問). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v2.3 · Free-Tier Map-Reduce &amp; Direct Google Drive</p>
+            <p class="text-slate-400">專業會議記錄產生器 v2.4 · Audio-Safe Map-Reduce &amp; Direct Google Drive</p>
         </div>
     </footer>
 
-    <!-- ==================== 網頁內嵌拍白板相機 Modal (不中斷錄音) ==================== -->
+    <!-- ==================== 網頁內嵌拍白板相機 Modal ==================== -->
     <div id="cameraModal" class="fixed inset-0 z-50 bg-slate-950/90 hidden flex flex-col items-center justify-center p-3 sm:p-6">
         <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
             <div class="px-4 py-3 bg-slate-800 text-white flex items-center justify-between">
@@ -652,7 +623,7 @@
         </div>
     </div>
 
-    <!-- ==================== 雲端設定 Modal (直連 Drive API + Gemini API) ==================== -->
+    <!-- ==================== 雲端設定 Modal ==================== -->
     <div id="settingsModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
@@ -663,17 +634,15 @@
             </div>
 
             <div class="p-6 space-y-4 overflow-y-auto text-sm">
-                <!-- Gemini API Key -->
                 <div>
                     <label for="inputCustomApiKey" class="block text-xs font-bold text-slate-700 mb-1.5">Gemini API Key <span class="text-rose-500">*</span></label>
                     <div class="flex gap-2">
                         <input id="inputCustomApiKey" type="password" placeholder="貼上 AQ. 或 AIzaSy 開頭的 Gemini API Key" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                         <button id="btnToggleApiKeyVis" type="button" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">顯示</button>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1">支援免費版 API Key，v2.3 自動採用分段解析引擎以適應長會議與免費額度。</p>
+                    <p class="text-[11px] text-slate-500 mt-1">支援免費版 API Key，v2.4 自動分段解析並將 WebM 轉為標準 WAV 以防 AI 轉碼失敗。</p>
                 </div>
 
-                <!-- Gemini 模型選擇 -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label for="selectGeminiModel" class="block text-xs font-bold text-slate-700 mb-1.5">主要 Gemini AI 模型（塞車時將自動備援）</label>
@@ -693,14 +662,12 @@
 
                 <hr class="border-slate-200">
 
-                <!-- Google OAuth Client ID -->
                 <div>
                     <label for="inputGoogleClientId" class="block text-xs font-bold text-slate-700 mb-1.5">Google OAuth Client ID（直連 5TB 雲端硬碟用）</label>
                     <input id="inputGoogleClientId" type="text" placeholder="貼上 xxxx.apps.googleusercontent.com 結尾的用戶端 ID" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
                     <p class="text-[11px] text-slate-500 mt-1">僅申請 <code class="bg-slate-100 px-1 rounded">drive.file</code> 非敏感權限，網頁只能存取自己建立的會議資料夾。</p>
                 </div>
 
-                <!-- Google Drive 根資料夾名稱 -->
                 <div>
                     <label for="inputDriveRootFolder" class="block text-xs font-bold text-slate-700 mb-1.5">Google 雲端硬碟根資料夾名稱</label>
                     <input id="inputDriveRootFolder" type="text" placeholder="AI會議錄音與歸檔" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
@@ -740,13 +707,11 @@
         const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
         const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com';
         const FALLBACK_MODEL_POOL = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3-flash-preview'];
-        const SEGMENT_DURATION_MS = 20 * 60 * 1000; // 每 20 分鐘自動切片
-        const DRIVE_CHUNK_SIZE = 8 * 1024 * 1024;   // 8MB (256KB 之整數倍)
+        const SEGMENT_DURATION_MS = 20 * 60 * 1000;
+        const DRIVE_CHUNK_SIZE = 8 * 1024 * 1024;
         const INLINE_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
+        const INLINE_AUDIO_MAX_BYTES = 10 * 1024 * 1024;
 
-        // ============================================================
-        // 1. 全域應用程式狀態
-        // ============================================================
         const state = {
             attachedFiles: [],
             records: [],
@@ -756,7 +721,6 @@
             googleClientId: "",
             driveRootFolderName: "AI會議錄音與歸檔",
 
-            // Google Drive OAuth & Session Folder
             driveAccessToken: "",
             driveTokenExpiresAt: 0,
             tokenClient: null,
@@ -765,10 +729,8 @@
             currentMeetingFolderKey: "",
             currentMeetingFolderUrl: "",
 
-            // AI 生成狀態
             isGenerating: false,
 
-            // 錄音與分段狀態
             isRecording: false,
             isSwitchingSegment: false,
             activeStream: null,
@@ -780,11 +742,9 @@
             recordTimerInterval: null,
             wakeLockSentinel: null,
 
-            // 內嵌相機狀態
             cameraStream: null,
             cameraFacingMode: 'environment',
 
-            // Optional Firebase
             firebaseReady: false,
             db: null,
             auth: null,
@@ -793,9 +753,6 @@
             unsubscribeHistory: null
         };
 
-        // ============================================================
-        // 2. DOM 元素參照
-        // ============================================================
         const el = {
             metaTitle: document.getElementById('metaTitle'),
             metaDate: document.getElementById('metaDate'),
@@ -948,6 +905,10 @@
             return String(name || '未命名').replace(/[\\/:*?"<>|]/g, '_').trim();
         }
 
+        function cleanMimeType(mime) {
+            return String(mime || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+        }
+
         function sleep(ms) {
             return new Promise(resolve => setTimeout(resolve, ms));
         }
@@ -999,6 +960,66 @@
             const hh = String(now.getHours()).padStart(2, '0');
             const mm = String(now.getMinutes()).padStart(2, '0');
             el.metaDate.value = y + '年' + m + '月' + d + '日 ' + hh + ':' + mm;
+        }
+
+        // ============================================================
+        // 3.5 前端純 JS 音訊轉檔器 (WebM / 異常音訊 -> 16kHz Mono 標準 WAV)
+        // ============================================================
+        async function transcodeAudioToWav16kMono(fileObj) {
+            const arrayBuffer = await fileObj.arrayBuffer();
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) {
+                throw new Error('瀏覽器不支援 Web Audio 轉檔功能');
+            }
+            const ctx = new AudioCtx();
+            let decoded;
+            try {
+                decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+            } finally {
+                if (ctx.close) ctx.close().catch(() => {});
+            }
+
+            const srcRate = decoded.sampleRate;
+            const targetRate = 16000;
+            const srcLen = decoded.length;
+            const ratio = srcRate / targetRate;
+            const outLen = Math.max(1, Math.floor(srcLen / ratio));
+
+            const ch0 = decoded.getChannelData(0);
+            const ch1 = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : null;
+
+            const wavBuffer = new ArrayBuffer(44 + outLen * 2);
+            const view = new DataView(wavBuffer);
+            const writeStr = (off, str) => {
+                for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+            };
+
+            writeStr(0, 'RIFF');
+            view.setUint32(4, 36 + outLen * 2, true);
+            writeStr(8, 'WAVE');
+            writeStr(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, targetRate, true);
+            view.setUint32(28, targetRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeStr(36, 'data');
+            view.setUint32(40, outLen * 2, true);
+
+            let offset = 44;
+            for (let i = 0; i < outLen; i++) {
+                const idx = Math.min(srcLen - 1, Math.floor(i * ratio));
+                let s = ch1 ? (ch0[idx] + ch1[idx]) * 0.5 : ch0[idx];
+                if (s > 1) s = 1;
+                else if (s < -1) s = -1;
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                offset += 2;
+            }
+
+            const wavName = (fileObj.name || 'recording').replace(/\.[^.]+$/, '') + '.wav';
+            return new File([wavBuffer], wavName, { type: 'audio/wav' });
         }
 
         // ============================================================
@@ -1140,7 +1161,7 @@
                 headers: {
                     'Authorization': 'Bearer ' + state.driveAccessToken,
                     'Content-Type': 'application/json; charset=UTF-8',
-                    'X-Upload-Content-Type': mimeType || 'application/octet-stream',
+                    'X-Upload-Content-Type': cleanMimeType(mimeType),
                     'X-Upload-Content-Length': String(totalSize)
                 },
                 body: JSON.stringify({
@@ -1269,9 +1290,10 @@
         }
 
         // ============================================================
-        // 5. Gemini Files API 大檔直傳 (解除 18MB 限制 + URI 快取)
+        // 5. Gemini Files API 大檔直傳 (淨化 MIME + 失敗代碼回報)
         // ============================================================
         async function uploadToGeminiFilesApi(fileObj, mimeType, fileName, apiKey, onProgress) {
+            const safeMime = cleanMimeType(mimeType);
             const startUrl = GEMINI_API_BASE + '/upload/v1beta/files?key=' + encodeURIComponent(apiKey);
             const startRes = await fetch(startUrl, {
                 method: 'POST',
@@ -1279,7 +1301,7 @@
                     'X-Goog-Upload-Protocol': 'resumable',
                     'X-Goog-Upload-Command': 'start',
                     'X-Goog-Upload-Header-Content-Length': String(fileObj.size),
-                    'X-Goog-Upload-Header-Content-Type': mimeType || 'application/octet-stream',
+                    'X-Goog-Upload-Header-Content-Type': safeMime,
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({ file: { display_name: fileName } })
@@ -1340,11 +1362,13 @@
             }
 
             if (fileState === 'FAILED') {
-                throw new Error('AI 無法處理檔案「' + fileName + '」，請確認影音編碼格式是否正確。');
+                const err = new Error('AI 無法處理檔案「' + fileName + '」，請確認影音編碼格式是否正確。');
+                err.code = 'GEMINI_FILE_FAILED';
+                throw err;
             }
 
             return {
-                mimeType: currentInfo.mimeType || mimeType,
+                mimeType: cleanMimeType(currentInfo.mimeType || safeMime),
                 fileUri: currentInfo.uri
             };
         }
@@ -1360,7 +1384,7 @@
         }
 
         function inferMimeType(file) {
-            if (file.type) return file.type;
+            if (file.type) return cleanMimeType(file.type);
             const ext = (file.name.split('.').pop() || '').toLowerCase();
             const map = {
                 mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', webm: 'audio/webm', ogg: 'audio/ogg',
@@ -1505,7 +1529,6 @@
             });
         }
 
-        // Wake Lock 防休眠控制
         async function requestWakeLock() {
             try {
                 if ('wakeLock' in navigator) {
@@ -1538,7 +1561,8 @@
             state.recordSegmentStartTime = Date.now();
             state.audioChunks = [];
 
-            const candidateTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', ''];
+            // 優先錄製標準 audio/mp4 (m4a)，不支援時才退回 webm（且上傳前會自動轉 WAV）
+            const candidateTypes = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', ''];
             let chosenType = '';
             for (const t of candidateTypes) {
                 if (!t || (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(t))) {
@@ -1558,7 +1582,7 @@
             }
 
             state.mediaRecorder = recorder;
-            const actualMime = recorder.mimeType || chosenType || 'audio/webm';
+            const actualMime = cleanMimeType(recorder.mimeType || chosenType || 'audio/webm');
 
             recorder.ondataavailable = (e) => {
                 if (e.data && e.data.size > 0) state.audioChunks.push(e.data);
@@ -1661,7 +1685,6 @@
             }
         }
 
-        // 網頁內嵌拍白板 / 簡報相機（不開系統相機、不中斷錄音）
         async function openInlineCamera() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 showToast('目前瀏覽器不支援網頁內嵌鏡頭，請改用方案 A 上傳照片。', 'error');
@@ -1740,7 +1763,7 @@
         }
 
         // ============================================================
-        // 7. Gemini Map-Reduce 免費無限時長引擎 (逐段解析 ＋ 斷點快取 ＋ 自動備援)
+        // 7. Gemini Map-Reduce 免費無限時長引擎 (含 WebM 自動轉 WAV)
         // ============================================================
         async function fetchWithBackoff(url, options, maxRetries = 2) {
             let delay = 2000;
@@ -1813,25 +1836,74 @@
         }
 
         async function ensureBinaryUploadedForAi(mf, apiKey, labelPrefix, basePct) {
-            const canInline = mf.mimeType.startsWith('image/') && mf.size <= INLINE_IMAGE_MAX_BYTES;
-            if (canInline) {
+            const safeMime = cleanMimeType(mf.mimeType);
+
+            // 1. 小張白板／簡報圖片直接 inline base64
+            if (safeMime.startsWith('image/') && mf.size <= INLINE_IMAGE_MAX_BYTES) {
                 const base64Data = await readFileAsBase64(mf.fileObj);
-                return { inlineData: { mimeType: mf.mimeType, data: base64Data } };
+                return { inlineData: { mimeType: safeMime, data: base64Data } };
             }
+
+            // 2. 若已成功上傳過 Gemini Files API，直接沿用 URI
             if (mf.geminiFileUri && mf.geminiApiKeyUsed === apiKey) {
-                return { fileData: { mimeType: mf.geminiMimeType || mf.mimeType, fileUri: mf.geminiFileUri } };
+                return { fileData: { mimeType: mf.geminiMimeType || safeMime, fileUri: mf.geminiFileUri } };
             }
-            const uploaded = await uploadToGeminiFilesApi(
-                mf.fileObj,
-                mf.mimeType,
-                mf.name,
-                apiKey,
-                (pct) => setGenerateProgress(labelPrefix + ' · 上傳中 ' + pct + '%', basePct)
-            );
-            mf.geminiFileUri = uploaded.fileUri;
-            mf.geminiMimeType = uploaded.mimeType;
-            mf.geminiApiKeyUsed = apiKey;
-            return { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.fileUri } };
+
+            let targetFile = mf.fileObj;
+            let targetMime = safeMime;
+            let targetName = mf.name;
+
+            // 3. 瀏覽器錄製的 WebM 音訊自動轉為 16kHz Mono 標準 WAV，徹底避免 Gemini 轉碼 FAILED
+            const isWebmAudio = (safeMime.includes('webm') || targetName.toLowerCase().endsWith('.webm')) && !safeMime.startsWith('video/');
+            if (isWebmAudio) {
+                try {
+                    setGenerateProgress(labelPrefix + ' · 自動轉檔為標準 WAV...', basePct);
+                    targetFile = await transcodeAudioToWav16kMono(mf.fileObj);
+                    targetMime = 'audio/wav';
+                    targetName = targetFile.name;
+                } catch (convErr) {
+                    console.warn('WebM auto-transcode skipped:', convErr);
+                }
+            }
+
+            // 4. 若轉檔後或原音檔 <= 10MB，優先用 inlineData（免除 Files API 伺服器轉碼等待）
+            if (targetMime === 'audio/wav' && targetFile.size <= INLINE_AUDIO_MAX_BYTES) {
+                setGenerateProgress(labelPrefix + ' · 正在傳送標準音訊...', basePct);
+                const base64Audio = await readFileAsBase64(targetFile);
+                return { inlineData: { mimeType: targetMime, data: base64Audio } };
+            }
+
+            // 5. 大檔走 Gemini Files API 串流上傳；若其他音訊也遇 FAILED 則自動轉 WAV 重試一次
+            try {
+                const uploaded = await uploadToGeminiFilesApi(
+                    targetFile,
+                    targetMime,
+                    targetName,
+                    apiKey,
+                    (pct) => setGenerateProgress(labelPrefix + ' · 上傳中 ' + pct + '%', basePct)
+                );
+                mf.geminiFileUri = uploaded.fileUri;
+                mf.geminiMimeType = uploaded.mimeType;
+                mf.geminiApiKeyUsed = apiKey;
+                return { fileData: { mimeType: uploaded.mimeType, fileUri: uploaded.fileUri } };
+            } catch (uploadErr) {
+                if (uploadErr.code === 'GEMINI_FILE_FAILED' && targetMime.startsWith('audio/') && targetMime !== 'audio/wav') {
+                    setGenerateProgress(labelPrefix + ' · 偵測編碼相容問題，自動轉為標準 WAV 重試...', basePct);
+                    const wavFile = await transcodeAudioToWav16kMono(mf.fileObj);
+                    const retryUp = await uploadToGeminiFilesApi(
+                        wavFile,
+                        'audio/wav',
+                        wavFile.name,
+                        apiKey,
+                        (pct) => setGenerateProgress(labelPrefix + ' · 重新上傳 WAV ' + pct + '%', basePct)
+                    );
+                    mf.geminiFileUri = retryUp.fileUri;
+                    mf.geminiMimeType = retryUp.mimeType;
+                    mf.geminiApiKeyUsed = apiKey;
+                    return { fileData: { mimeType: retryUp.mimeType, fileUri: retryUp.fileUri } };
+                }
+                throw uploadErr;
+            }
         }
 
         function setGenerateProgress(text, percent) {
@@ -1881,7 +1953,6 @@
                 const imageFiles = binaryFiles.filter(f => f.mimeType.startsWith('image/'));
                 const totalBinarySize = binaryFiles.reduce((acc, f) => acc + (f.size || 0), 0);
 
-                // 只要有多個檔案、或含大型錄音/影片，就自動啟用 Map-Reduce 分段解析引擎（專為免費版與無限時長設計）
                 const useMapReduce = binaryFiles.length >= 2 || heavyFiles.length >= 1 || totalBinarySize > 2 * 1024 * 1024;
 
                 let extractedSectionsText = '';
@@ -1899,7 +1970,6 @@
                         "直接輸出純文字條列筆記，不要有任何客套開場白。"
                     ].join("\n");
 
-                    // 階段 1A：逐段解析每一支錄音 / 影片 / PDF（每次僅送 1 檔，輕量防 503）
                     for (let i = 0; i < heavyFiles.length; i++) {
                         const mf = heavyFiles[i];
                         const stepPct = Math.round(((completedSteps + 0.5) / totalSteps) * 85) + 5;
@@ -1922,7 +1992,7 @@
                             mf.extractedSummary = mapRes.text.trim();
                             renderAttachedFiles();
                             if (i < heavyFiles.length - 1 || imageFiles.length > 0) {
-                                await sleep(2000); // 溫和間隔，保護免費版速率限制
+                                await sleep(2000);
                             }
                         } else {
                             setGenerateProgress('沿用已解析快取：' + mf.name, stepPct);
@@ -1932,7 +2002,6 @@
                         completedSteps++;
                     }
 
-                    // 階段 1B：每 2 張為一批解析白板／簡報照片
                     for (let i = 0; i < imageFiles.length; i += 2) {
                         const batch = imageFiles.slice(i, i + 2);
                         const batchIdx = Math.floor(i / 2) + 1;
@@ -1968,7 +2037,6 @@
                     }
                 }
 
-                // 階段 2 (Reduce)：純文字總彙整為嚴格企業公文 JSON（極輕量、極快、幾乎不會 503）
                 const systemInstructionText = [
                     "你是資深企業管理顧問與董事會等級秘書長，專精於產出極致嚴謹的企業級正式會議記錄。",
                     "產業專業背景：" + meta.industry + "。請準確使用該產業專業術語與法規名稱。",
@@ -2004,7 +2072,6 @@
 
                 const finalUserParts = [{ text: finalPrompt }];
 
-                // 若僅有單一小圖（未走 Map-Reduce），直接附圖送出
                 if (!useMapReduce && binaryFiles.length === 1) {
                     finalUserParts.push(await ensureBinaryUploadedForAi(binaryFiles[0], apiKey, '編碼素材', 40));
                 }
@@ -2388,7 +2455,7 @@
         }
 
         // ============================================================
-        // 10. 歷史檔案櫃 (維持原版相容 Firebase 與工作階段暫存)
+        // 10. 歷史檔案櫃
         // ============================================================
         async function initFirebaseIfAvailable() {
             try {
