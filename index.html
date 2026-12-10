@@ -225,7 +225,7 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v2.9 收音修正版
+                            v2.9.1 完整修復版
                         </span>
                     </div>
                     <p class="text-[11px] sm:text-xs text-slate-300 truncate">一鍵穩定收音 · 免費無限時長分段 · 嚴格企業公文</p>
@@ -1077,6 +1077,525 @@
                     el.selectAudioInput.value = prevVal;
                 }
             } catch {}
+        }
+
+        // ============================================================
+        // 4. Google Drive OAuth 2.0 授權與斷點續傳引擎
+        // ============================================================
+        function isDriveTokenValid() {
+            return Boolean(state.driveAccessToken && Date.now() < state.driveTokenExpiresAt - 60000);
+        }
+
+        function updateDriveAuthUi() {
+            if (isDriveTokenValid()) {
+                el.driveAuthDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+                el.googleAuthText.textContent = '雲端已連線';
+            } else {
+                el.driveAuthDot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+                el.googleAuthText.textContent = '連結雲端硬碟';
+            }
+
+            if (state.currentMeetingFolderUrl) {
+                el.btnOpenDriveFolder.href = state.currentMeetingFolderUrl;
+                el.btnOpenDriveFolder.classList.remove('hidden');
+                el.btnOpenDriveFolder.classList.add('inline-flex');
+            } else {
+                el.btnOpenDriveFolder.classList.add('hidden');
+                el.btnOpenDriveFolder.classList.remove('inline-flex');
+            }
+        }
+
+        function requestDriveAccessToken(interactive = true) {
+            return new Promise((resolve, reject) => {
+                const clientId = state.googleClientId.trim();
+                if (!clientId) {
+                    openSettingsModal();
+                    reject(new Error('請先於「雲端設定」填入您的 Google OAuth Client ID。'));
+                    return;
+                }
+                if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+                    reject(new Error('Google 登入模組尚未載入完成，請稍候 2 秒再試。'));
+                    return;
+                }
+
+                try {
+                    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+                        client_id: clientId,
+                        scope: DRIVE_SCOPE,
+                        callback: (resp) => {
+                            if (resp && resp.error) {
+                                reject(new Error('Google 雲端授權失敗：' + (resp.error_description || resp.error)));
+                                return;
+                            }
+                            if (!resp || !resp.access_token) {
+                                reject(new Error('未取得 Google 雲端授權權杖。'));
+                                return;
+                            }
+                            state.driveAccessToken = resp.access_token;
+                            state.driveTokenExpiresAt = Date.now() + ((Number(resp.expires_in) || 3500) * 1000);
+                            updateDriveAuthUi();
+                            resolve(resp.access_token);
+                        },
+                        error_callback: (err) => {
+                            reject(new Error('授權視窗已關閉或被封鎖（' + (err && err.type ? err.type : 'popup') + '）。'));
+                        }
+                    });
+                    state.tokenClient = tokenClient;
+                    tokenClient.requestAccessToken({ prompt: interactive ? '' : 'none' });
+                } catch (err) {
+                    reject(err);
+                }
+            });
+        }
+
+        async function findOrCreateDriveFolder(folderName, parentId = null) {
+            const safeName = folderName.replace(/'/g, "\\'");
+            let q = "mimeType='application/vnd.google-apps.folder' and name='" + safeName + "' and trashed=false";
+            if (parentId) q += " and '" + parentId + "' in parents";
+
+            const searchUrl = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) + '&fields=files(id,name,webViewLink)&pageSize=1';
+            const searchRes = await fetch(searchUrl, {
+                headers: { 'Authorization': 'Bearer ' + state.driveAccessToken }
+            });
+            if (!searchRes.ok) {
+                throw new Error('查詢 Google 雲端資料夾失敗 (HTTP ' + searchRes.status + ')');
+            }
+            const searchData = await searchRes.json();
+            if (searchData.files && searchData.files.length > 0) {
+                return searchData.files[0];
+            }
+
+            const metadata = {
+                name: folderName,
+                mimeType: 'application/vnd.google-apps.folder'
+            };
+            if (parentId) metadata.parents = [parentId];
+
+            const createRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name,webViewLink', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + state.driveAccessToken,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(metadata)
+            });
+            if (!createRes.ok) {
+                throw new Error('建立 Google 雲端資料夾失敗 (HTTP ' + createRes.status + ')');
+            }
+            return await createRes.json();
+        }
+
+        async function ensureCurrentMeetingFolder() {
+            if (!isDriveTokenValid()) {
+                await requestDriveAccessToken(true);
+            }
+            const rootName = (state.driveRootFolderName || 'AI會議錄音與歸檔').trim();
+            if (!state.driveRootFolderId) {
+                const rootFolder = await findOrCreateDriveFolder(rootName, null);
+                state.driveRootFolderId = rootFolder.id;
+            }
+
+            const today = new Date();
+            const datePrefix = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+            const titlePart = sanitizeFileName(el.metaTitle.value.trim() || '會議記錄').slice(0, 40);
+            const meetingFolderName = datePrefix + '_' + titlePart;
+
+            if (state.currentMeetingFolderId && state.currentMeetingFolderKey === meetingFolderName) {
+                return state.currentMeetingFolderId;
+            }
+
+            const subFolder = await findOrCreateDriveFolder(meetingFolderName, state.driveRootFolderId);
+            state.currentMeetingFolderId = subFolder.id;
+            state.currentMeetingFolderKey = meetingFolderName;
+            state.currentMeetingFolderUrl = subFolder.webViewLink || ('https://drive.google.com/drive/folders/' + subFolder.id);
+            updateDriveAuthUi();
+            return subFolder.id;
+        }
+
+        async function uploadFileToDriveResumable(blob, fileName, mimeType, onProgress) {
+            const folderId = await ensureCurrentMeetingFolder();
+            const safeMime = cleanMimeType(mimeType || blob.type || 'application/octet-stream');
+
+            const initRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + state.driveAccessToken,
+                    'Content-Type': 'application/json; charset=UTF-8',
+                    'X-Upload-Content-Type': safeMime,
+                    'X-Upload-Content-Length': String(blob.size)
+                },
+                body: JSON.stringify({
+                    name: fileName,
+                    parents: [folderId]
+                })
+            });
+
+            if (!initRes.ok) {
+                throw new Error('初始化雲端硬碟上傳失敗 (HTTP ' + initRes.status + ')');
+            }
+            const uploadUrl = initRes.headers.get('Location');
+            if (!uploadUrl) {
+                throw new Error('Google 雲端硬碟未回傳上傳位址。');
+            }
+
+            if (blob.size <= DRIVE_CHUNK_SIZE) {
+                const putRes = await fetch(uploadUrl, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': safeMime },
+                    body: blob
+                });
+                if (!putRes.ok) {
+                    throw new Error('上傳檔案至雲端硬碟失敗 (HTTP ' + putRes.status + ')');
+                }
+                if (onProgress) onProgress(100);
+                return await putRes.json();
+            }
+
+            let offset = 0;
+            let finalJson = null;
+            while (offset < blob.size) {
+                const end = Math.min(offset + DRIVE_CHUNK_SIZE, blob.size);
+                const chunk = blob.slice(offset, end);
+                const putRes = await fetch(uploadUrl, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': safeMime,
+                        'Content-Range': 'bytes ' + offset + '-' + (end - 1) + '/' + blob.size
+                    },
+                    body: chunk
+                });
+                if (putRes.status === 308) {
+                    offset = end;
+                    if (onProgress) onProgress(Math.round((offset / blob.size) * 100));
+                } else if (putRes.ok) {
+                    finalJson = await putRes.json();
+                    if (onProgress) onProgress(100);
+                    break;
+                } else {
+                    throw new Error('分段上傳至雲端硬碟失敗 (HTTP ' + putRes.status + ')');
+                }
+            }
+            return finalJson;
+        }
+
+        async function uploadAttachmentToDrive(att) {
+            if (!att || att.driveStatus === 'done') return;
+            att.driveStatus = 'uploading';
+            renderAttachedFiles();
+            try {
+                const res = await uploadFileToDriveResumable(att.fileObj, att.name, att.mimeType);
+                att.driveStatus = 'done';
+                att.driveFileId = res && res.id ? res.id : '';
+            } catch (err) {
+                console.error('Drive upload error:', err);
+                att.driveStatus = 'error';
+            }
+            renderAttachedFiles();
+        }
+
+        async function retryAllPendingDriveUploads() {
+            try {
+                if (!isDriveTokenValid()) {
+                    await requestDriveAccessToken(true);
+                }
+                const targets = state.attachedFiles.filter(f => f.driveStatus !== 'done');
+                for (const att of targets) {
+                    await uploadAttachmentToDrive(att);
+                }
+                showToast('已嘗試補傳全部素材至 Google 雲端硬碟。', 'success');
+            } catch (err) {
+                showToast(err.message || '雲端硬碟連線失敗。', 'error');
+            }
+        }
+
+        // ============================================================
+        // 5. 多模態檔案管理與 Gemini Files API 上傳
+        // ============================================================
+        function formatBytes(bytes) {
+            if (!bytes || bytes <= 0) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB'];
+            const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+            return (bytes / Math.pow(1024, idx)).toFixed(idx === 0 ? 0 : 1) + ' ' + units[idx];
+        }
+
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const res = String(reader.result || '');
+                    const commaIdx = res.indexOf(',');
+                    resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+                };
+                reader.onerror = () => reject(new Error('讀取檔案失敗'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleIncomingFiles(fileList, autoUploadToDrive = false) {
+            if (!fileList || fileList.length === 0) return;
+            const textExts = ['.txt', '.md', '.csv', '.srt', '.vtt'];
+
+            for (const file of Array.from(fileList)) {
+                const lowerName = (file.name || '').toLowerCase();
+                const isText = (file.type && file.type.startsWith('text/')) || textExts.some(ext => lowerName.endsWith(ext));
+                let mime = cleanMimeType(file.type);
+                if (!mime || mime === 'application/octet-stream') {
+                    if (lowerName.endsWith('.m4a')) mime = 'audio/mp4';
+                    else if (lowerName.endsWith('.mp3')) mime = 'audio/mpeg';
+                    else if (lowerName.endsWith('.wav')) mime = 'audio/wav';
+                    else if (lowerName.endsWith('.webm')) mime = 'audio/webm';
+                    else if (lowerName.endsWith('.mp4')) mime = 'video/mp4';
+                    else if (lowerName.endsWith('.pdf')) mime = 'application/pdf';
+                    else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) mime = 'image/jpeg';
+                    else if (lowerName.endsWith('.png')) mime = 'image/png';
+                }
+
+                let textData = '';
+                if (isText) {
+                    try { textData = await file.text(); } catch {}
+                }
+
+                const item = {
+                    id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    name: file.name || '未命名檔案',
+                    size: file.size || 0,
+                    mimeType: mime,
+                    kind: isText ? 'text' : 'binary',
+                    fileObj: file,
+                    textData,
+                    driveStatus: 'pending',
+                    extractedSummary: ''
+                };
+
+                state.attachedFiles.push(item);
+                renderAttachedFiles();
+
+                if (autoUploadToDrive && isDriveTokenValid()) {
+                    uploadAttachmentToDrive(item);
+                }
+            }
+        }
+
+        function renderAttachedFiles() {
+            const count = state.attachedFiles.length;
+            el.fileCount.textContent = String(count);
+            el.attachedFilesContainer.classList.toggle('hidden', count === 0);
+
+            const hasUnuploaded = state.attachedFiles.some(f => f.driveStatus !== 'done');
+            el.btnRetryAllDrive.classList.toggle('hidden', !hasUnuploaded || count === 0);
+
+            el.fileList.innerHTML = '';
+            state.attachedFiles.forEach((item) => {
+                const lower = item.name.toLowerCase();
+                const isAudio = item.mimeType.startsWith('audio/') || lower.endsWith('.webm') || lower.endsWith('.m4a') || lower.endsWith('.mp3') || lower.endsWith('.wav');
+                const isImage = item.mimeType.startsWith('image/');
+                const isVideo = !isAudio && item.mimeType.startsWith('video/');
+
+                let tagText = '檔案';
+                let tagClass = 'bg-slate-100 text-slate-700';
+                if (isAudio) { tagText = '錄音'; tagClass = 'bg-rose-50 text-rose-700'; }
+                else if (isImage) { tagText = '白板/圖檔'; tagClass = 'bg-blue-50 text-blue-700'; }
+                else if (isVideo) { tagText = '影片'; tagClass = 'bg-purple-50 text-purple-700'; }
+                else if (item.kind === 'text') { tagText = '文字'; tagClass = 'bg-amber-50 text-amber-700'; }
+
+                let driveBadge = '';
+                if (item.driveStatus === 'done') {
+                    driveBadge = '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">已上雲</span>';
+                } else if (item.driveStatus === 'uploading') {
+                    driveBadge = '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 shrink-0">上雲中...</span>';
+                } else if (item.driveStatus === 'error') {
+                    driveBadge = '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">待補傳</span>';
+                }
+
+                const aiBadge = item.extractedSummary
+                    ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">AI已解析</span>'
+                    : '';
+
+                const isPlaying = state.playingFileId === item.id;
+                const playBtnHtml = isAudio
+                    ? '<button type="button" class="play-trigger px-2 py-1 rounded-lg border text-[11px] font-semibold shrink-0 cursor-pointer transition ' +
+                      (isPlaying ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100') + '">' +
+                      (isPlaying ? '⏹ 停止' : '▶ 試聽') + '</button>'
+                    : '';
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs';
+                row.innerHTML =
+                    '<div class="flex items-center gap-2 min-w-0 flex-1">' +
+                        '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ' + tagClass + '">' + tagText + '</span>' +
+                        '<span class="font-medium text-slate-800 truncate" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</span>' +
+                        '<span class="text-slate-400 shrink-0">(' + formatBytes(item.size) + ')</span>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-1.5 shrink-0">' +
+                        playBtnHtml +
+                        aiBadge +
+                        driveBadge +
+                        '<button type="button" class="remove-trigger p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="移除此素材">' +
+                            '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>' +
+                        '</button>' +
+                    '</div>';
+
+                const playBtn = row.querySelector('.play-trigger');
+                if (playBtn) {
+                    playBtn.addEventListener('click', () => toggleAudioPreview(item));
+                }
+                row.querySelector('.remove-trigger').addEventListener('click', () => {
+                    if (state.playingFileId === item.id) stopAudioPreview();
+                    state.attachedFiles = state.attachedFiles.filter(f => f.id !== item.id);
+                    renderAttachedFiles();
+                });
+
+                el.fileList.appendChild(row);
+            });
+        }
+
+        async function uploadToGeminiFilesApi(file, mimeType, displayName, apiKey, onProgress) {
+            const safeMime = cleanMimeType(mimeType || file.type || 'application/octet-stream');
+            const startUrl = GEMINI_API_BASE + '/upload/v1beta/files?key=' + encodeURIComponent(apiKey);
+
+            const startRes = await fetch(startUrl, {
+                method: 'POST',
+                headers: {
+                    'X-Goog-Upload-Protocol': 'resumable',
+                    'X-Goog-Upload-Command': 'start',
+                    'X-Goog-Upload-Header-Content-Length': String(file.size),
+                    'X-Goog-Upload-Header-Content-Type': safeMime,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ file: { display_name: displayName || file.name } })
+            });
+
+            if (!startRes.ok) {
+                const errTxt = await startRes.text().catch(() => '');
+                throw new Error('初始化 AI 檔案上傳失敗 (HTTP ' + startRes.status + ') ' + errTxt.slice(0, 100));
+            }
+
+            const uploadUrl = startRes.headers.get('x-goog-upload-url');
+            if (!uploadUrl) {
+                throw new Error('AI 伺服器未回傳檔案上傳位址。');
+            }
+
+            const uploadResult = await new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', uploadUrl, true);
+                xhr.setRequestHeader('X-Goog-Upload-Offset', '0');
+                xhr.setRequestHeader('X-Goog-Upload-Command', 'upload, finalize');
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable && onProgress) {
+                        onProgress(Math.round((e.loaded / e.total) * 100));
+                    }
+                };
+                xhr.onload = () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        try {
+                            resolve(JSON.parse(xhr.responseText));
+                        } catch {
+                            reject(new Error('解析 AI 檔案上傳回應失敗'));
+                        }
+                    } else {
+                        reject(new Error('AI 檔案串流上傳失敗 (HTTP ' + xhr.status + ')'));
+                    }
+                };
+                xhr.onerror = () => reject(new Error('網路連線中斷，檔案上傳失敗'));
+                xhr.send(file);
+            });
+
+            let fileMeta = uploadResult && uploadResult.file ? uploadResult.file : uploadResult;
+            if (!fileMeta || !fileMeta.name) {
+                throw new Error('AI 檔案上傳完成但缺少檔案識別碼。');
+            }
+
+            for (let attempt = 0; attempt < 60; attempt++) {
+                if (fileMeta.state === 'ACTIVE') {
+                    return { fileUri: fileMeta.uri, mimeType: fileMeta.mimeType || safeMime };
+                }
+                if (fileMeta.state === 'FAILED') {
+                    const failErr = new Error('AI 無法處理檔案「' + (displayName || file.name) + '」，請確認影音編碼格式是否正確。');
+                    failErr.code = 'GEMINI_FILE_FAILED';
+                    throw failErr;
+                }
+                await sleep(2000);
+                const statusUrl = GEMINI_API_BASE + '/v1beta/' + fileMeta.name + '?key=' + encodeURIComponent(apiKey);
+                const stRes = await fetch(statusUrl);
+                if (stRes.ok) {
+                    fileMeta = await stRes.json();
+                }
+            }
+            throw new Error('AI 檔案轉碼等待逾時，請稍後重試。');
+        }
+
+        // ============================================================
+        // 6. 現場錄音、音量監測與螢幕防休眠
+        // ============================================================
+        function cleanupAllRecordingStreams() {
+            if (state.meterInterval) {
+                clearInterval(state.meterInterval);
+                state.meterInterval = null;
+            }
+            el.audioMeterBox.classList.add('hidden');
+            el.audioLevelBar.style.width = '3%';
+
+            if (state.activeStream) {
+                state.activeStream.getTracks().forEach(t => { try { t.stop(); } catch {} });
+                state.activeStream = null;
+            }
+            if (Array.isArray(state.rawStreamsToStop)) {
+                state.rawStreamsToStop.forEach(s => {
+                    if (s && s.getTracks) s.getTracks().forEach(t => { try { t.stop(); } catch {} });
+                });
+                state.rawStreamsToStop = [];
+            }
+            if (state.audioMixContext) {
+                try { state.audioMixContext.close(); } catch {}
+                state.audioMixContext = null;
+            }
+            state.analyserNode = null;
+        }
+
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator && navigator.wakeLock) {
+                try {
+                    state.wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    el.wakeLockBadge.textContent = '螢幕防休眠已啟動';
+                } catch {
+                    el.wakeLockBadge.textContent = '';
+                }
+            }
+        }
+
+        function startLiveAudioMeter(analyser) {
+            state.analyserNode = analyser;
+            state.silentTickCount = 0;
+            el.audioMeterBox.classList.remove('hidden');
+            const dataArr = new Uint8Array(analyser.fftSize);
+
+            if (state.meterInterval) clearInterval(state.meterInterval);
+            state.meterInterval = setInterval(() => {
+                if (!state.analyserNode || !state.isRecording) return;
+                state.analyserNode.getByteTimeDomainData(dataArr);
+                let sumSq = 0;
+                for (let i = 0; i < dataArr.length; i++) {
+                    const norm = (dataArr[i] - 128) / 128;
+                    sumSq += norm * norm;
+                }
+                const rms = Math.sqrt(sumSq / dataArr.length);
+                const pct = Math.min(100, Math.max(3, Math.round(rms * 350)));
+                el.audioLevelBar.style.width = pct + '%';
+
+                if (rms < 0.005) {
+                    state.silentTickCount++;
+                    if (state.silentTickCount >= 50) {
+                        el.audioLevelBar.className = 'h-full bg-amber-500 transition-all duration-75 rounded-full';
+                        el.audioMeterLabel.className = 'font-semibold text-amber-700';
+                        el.audioMeterLabel.textContent = '目前幾乎無聲音訊號（請檢查麥克風選擇）';
+                    }
+                } else {
+                    state.silentTickCount = 0;
+                    el.audioLevelBar.className = 'h-full bg-emerald-500 transition-all duration-75 rounded-full';
+                    el.audioMeterLabel.className = 'font-semibold text-emerald-700';
+                    el.audioMeterLabel.textContent = '收音正常';
+                }
+            }, 100);
         }
 
         async function releaseWakeLock() {
