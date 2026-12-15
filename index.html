@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v3.1.1</title>
+    <title>專業會議記錄產生器 | Enterprise Meeting Minutes Generator v3.2</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Identity Services (OAuth 2.0 for Google Drive API) -->
@@ -146,6 +146,10 @@
             text-align: left !important;
             margin: 4pt 0 0 0 !important;
         }
+        .corporate-paper .active-table-cell {
+            outline: 2px solid #2563eb !important;
+            background-color: #eff6ff !important;
+        }
 
         ::-webkit-scrollbar { width: 7px; height: 7px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -219,6 +223,7 @@
             #corporateDocCanvas tr { page-break-inside: avoid; break-inside: avoid; }
             #corporateDocCanvas h1,
             #corporateDocCanvas .level-1 { page-break-after: avoid; break-after: avoid; }
+            #corporateDocCanvas .active-table-cell { outline: none !important; background-color: transparent !important; }
             @page { size: A4 portrait; margin: 15mm; }
         }
     </style>
@@ -243,10 +248,10 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-sm sm:text-lg font-bold tracking-tight truncate">專業會議記錄產生器</h1>
                         <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            v3.1.1 PDF排版修正版
+                            v3.2 智慧分頁與AI潤稿版
                         </span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">手機直出 PDF/Word · LINE 一鍵傳送 · 名片廠房合照整理</p>
+                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">智慧分頁 PDF · 表格一鍵編修 · AI 指令潤稿 · LINE 分享</p>
                 </div>
             </div>
 
@@ -575,20 +580,47 @@
                         </button>
                     </div>
                 </div>
+
+                <!-- 表格快速編修與復原工具列（解決手機與電腦難以刪除表格或行列的痛點） -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                    <span class="text-[11px] font-semibold text-slate-500">表格編修（先點表格任一格）：</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button id="btnTableAddRow" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">+ 新增列</button>
+                        <button id="btnTableDelRow" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition cursor-pointer">− 刪此列</button>
+                        <button id="btnTableDelCol" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition cursor-pointer">− 刪此欄</button>
+                        <button id="btnTableDelAll" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer">刪整個表格</button>
+                        <button id="btnDocUndo" type="button" disabled class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">↩ 復原</button>
+                    </div>
+                </div>
+
+                <!-- AI 指定修改與潤稿區 -->
+                <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <span class="text-xs font-bold text-indigo-900">不滿意公文內容？直接叫 AI 幫您修改：</span>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" class="ai-revise-chip px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-semibold cursor-pointer" data-prompt="請根據原始素材，把目前公文寫得太簡略或含糊的地方全部展開，完整補齊具體數據、機台型號、參數、原因與細節。">補齊細節與數據</button>
+                            <button type="button" class="ai-revise-chip px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-semibold cursor-pointer" data-prompt="請精簡冗詞贅字，讓各議題討論重點與決議事項更加條理分明、重點一目了然。">精簡聚焦重點</button>
+                            <button type="button" class="ai-revise-chip px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-semibold cursor-pointer" data-prompt="請將所有待辦與後續動作完整整理至「肆、行動方案與追蹤事項」表格，明確寫出負責人員與預計時程。">強化追蹤表</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="aiRevisionInput" type="text" placeholder="輸入修改要求（例：第二點粉碎機五個問題太含糊，請把 RPM 數值與焦棉細節補完整）" class="flex-1 px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <button id="btnApplyAiRevision" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer shrink-0 disabled:opacity-60">
+                            依指令修改公文
+                        </button>
+                    </div>
+                </div>
             </div>
 
-            <div id="docPaperWrapper" class="bg-slate-200/80 rounded-2xl p-3 sm:p-6 border border-slate-300/80 overflow-x-auto">
-                <div id="corporateDocCanvas" contenteditable="true" spellcheck="false" class="corporate-paper rounded-sm" aria-label="企業公文會議記錄編輯區">
-                    <h1>會議記錄</h1>
+            <!-- 企業標準 A4 預覽紙張（可直接點選編輯） -->
+            <div id="docPaperWrapper" class="bg-slate-200/70 rounded-2xl p-3 sm:p-6 border border-slate-300 overflow-x-auto">
+                <div id="corporateDocCanvas" contenteditable="true" spellcheck="false" class="corporate-paper" aria-label="企業標準公文預覽與編輯區">
+                    <h1>企業會議記錄（待生成範例版型）</h1>
                     <table>
                         <tbody>
                             <tr>
-                                <th style="width: 20%;">會議名稱</th>
-                                <td colspan="3">（請於左側輸入會議或課程資訊與素材，並點擊「啟動 AI 生成企業級會議記錄」）</td>
-                            </tr>
-                            <tr>
                                 <th style="width: 20%;">會議時間</th>
-                                <td style="width: 30%;">待填寫</td>
+                                <td style="width: 30%;">請於左側輸入或由素材自動帶入</td>
                                 <th style="width: 20%;">會議地點</th>
                                 <td style="width: 30%;">待填寫</td>
                             </tr>
@@ -600,13 +632,39 @@
                             </tr>
                             <tr>
                                 <th>出席人員</th>
-                                <td colspan="3">待填寫</td>
+                                <td colspan="3">待填寫（上傳名片照片時將自動補齊）</td>
                             </tr>
                         </tbody>
                     </table>
-
                     <p class="level-1">壹、核心摘要</p>
-                    <p class="level-2">本系統專為企業會議、訪廠交流與課程記錄設計，全面採用微軟正黑體 14pt、純黑字色（#000000）與標準中式階層編號，並自動整理名片聯絡表與現場紀實照片附錄。</p>
+                    <p class="level-2">一、請於左側上傳會議錄音檔、白板／廠房／名片照片或輸入筆記後，點擊「啟動 AI 生成企業級會議記錄」。</p>
+                    <p class="level-1">貳、議題討論與重點整理</p>
+                    <p class="level-2">一、生成後可直接於此處點擊微調文字，或使用上方「表格編修」與「AI 指令修改」工具進行潤稿。</p>
+                    <p class="level-1">參、決議與核心結論</p>
+                    <p class="level-2">一、待生成。</p>
+                    <p class="level-1">肆、行動方案與追蹤事項</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 10%;">項次</th>
+                                <th style="width: 42%;">執行項目與交付內容</th>
+                                <th style="width: 20%;">負責部門／人員</th>
+                                <th style="width: 15%;">預計完成日</th>
+                                <th style="width: 13%;">備註</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td>待生成後自動填入</td>
+                                <td>待指定</td>
+                                <td>待確認</td>
+                                <td>—</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="level-1">伍、臨時動議與後續安排</p>
+                    <p class="level-2">一、無。</p>
                 </div>
             </div>
         </section>
@@ -616,7 +674,7 @@
     <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="font-medium text-slate-600">© 2026 YLStudio (劉瑩鈴). All rights reserved.</p>
-            <p class="text-slate-400">專業會議記錄產生器 v3.1.1 · Mobile PDF &amp; Instant Share</p>
+            <p class="text-slate-400">專業會議記錄產生器 v3.2 · Smart PDF Pagination &amp; AI Revision</p>
         </div>
     </footer>
 
@@ -774,9 +832,12 @@
 
             isGenerating: false,
             isExportingPdf: false,
+            isRevising: false,
             lastPdfBlob: null,
             lastPdfName: "",
             lastPdfObjectUrl: "",
+            activeTableCell: null,
+            docUndoStack: [],
 
             isRecording: false,
             isPaused: false,
@@ -884,6 +945,13 @@
             pdfReadyLabel: document.getElementById('pdfReadyLabel'),
             btnShareGeneratedPdf: document.getElementById('btnShareGeneratedPdf'),
             btnOpenGeneratedPdf: document.getElementById('btnOpenGeneratedPdf'),
+            btnTableAddRow: document.getElementById('btnTableAddRow'),
+            btnTableDelRow: document.getElementById('btnTableDelRow'),
+            btnTableDelCol: document.getElementById('btnTableDelCol'),
+            btnTableDelAll: document.getElementById('btnTableDelAll'),
+            btnDocUndo: document.getElementById('btnDocUndo'),
+            aiRevisionInput: document.getElementById('aiRevisionInput'),
+            btnApplyAiRevision: document.getElementById('btnApplyAiRevision'),
             btnCopyDoc: document.getElementById('btnCopyDoc'),
             btnSaveRecord: document.getElementById('btnSaveRecord'),
             btnPushDrive: document.getElementById('btnPushDrive'),
@@ -1435,7 +1503,7 @@
                         const origW = img.naturalWidth || img.width;
                         const origH = img.naturalHeight || img.height;
 
-                        const aiMax = 1600;
+                        const aiMax = 1280;
                         let aiW = origW, aiH = origH;
                         if (Math.max(aiW, aiH) > aiMax) {
                             if (aiW >= aiH) {
@@ -1480,7 +1548,7 @@
                             } else {
                                 resolve({ file, mimeType: cleanMimeType(file.type || 'image/jpeg'), docThumbDataUrl });
                             }
-                        }, 'image/jpeg', 0.85);
+                        }, 'image/jpeg', 0.82);
                     } catch {
                         URL.revokeObjectURL(url);
                         resolve({ file, mimeType: cleanMimeType(file.type || 'image/jpeg'), docThumbDataUrl: '' });
@@ -2301,6 +2369,107 @@
             el.generateProgressBox.classList.add('hidden');
         }
 
+        function getCorporateDocSchema() {
+            return {
+                type: "OBJECT",
+                properties: {
+                    documentTitle: { type: "STRING", description: "正式標題（依素材實際主題命名）" },
+                    meetingInfo: {
+                        type: "OBJECT",
+                        properties: {
+                            date: { type: "STRING" },
+                            location: { type: "STRING" },
+                            chair: { type: "STRING" },
+                            recorder: { type: "STRING" },
+                            attendees: { type: "STRING" }
+                        },
+                        required: ["date", "location", "chair", "recorder", "attendees"]
+                    },
+                    executiveSummary: {
+                        type: "ARRAY",
+                        items: { type: "STRING" },
+                        description: "壹、核心摘要之條列重點（不含編號）"
+                    },
+                    agendaDiscussions: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                topicTitle: { type: "STRING", description: "議題或課程章節主標題（不含編號）" },
+                                points: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            summary: { type: "STRING", description: "討論重點或課程核心內容（不含編號）" },
+                                            subPoints: {
+                                                type: "ARRAY",
+                                                items: { type: "STRING" },
+                                                description: "細部補充說明、技術參數、案例或數據細節（不含編號）"
+                                            }
+                                        },
+                                        required: ["summary"]
+                                    }
+                                }
+                            },
+                            required: ["topicTitle", "points"]
+                        }
+                    },
+                    resolutions: {
+                        type: "ARRAY",
+                        items: { type: "STRING" },
+                        description: "參、決議事項或核心結論（不含編號）"
+                    },
+                    actionItems: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                task: { type: "STRING", description: "具體行動任務或課後應用項目" },
+                                owner: { type: "STRING", description: "負責人員或部門" },
+                                dueDate: { type: "STRING", description: "預計完成日期或里程碑" },
+                                remarks: { type: "STRING", description: "備註" }
+                            },
+                            required: ["task", "owner", "dueDate"]
+                        }
+                    },
+                    nextMeetingAndOthers: {
+                        type: "ARRAY",
+                        items: { type: "STRING" },
+                        description: "伍、臨時動議、補充事項與後續安排"
+                    },
+                    businessCards: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                company: { type: "STRING", description: "公司或機構名稱" },
+                                name: { type: "STRING", description: "姓名" },
+                                title: { type: "STRING", description: "職稱／部門" },
+                                contact: { type: "STRING", description: "電話、手機、Email 或地址等聯絡資訊" }
+                            },
+                            required: ["name"]
+                        },
+                        description: "從名片照片中自動擷取之與會人員聯絡資訊（無名片時為空陣列）"
+                    },
+                    photoCaptions: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                fileName: { type: "STRING", description: "對應上傳照片之原始檔名" },
+                                category: { type: "STRING", description: "分類：名片、廠房環境、人員合照、白板簡報、其他" },
+                                caption: { type: "STRING", description: "正式企業公文風格之照片說明文字" }
+                            },
+                            required: ["fileName", "category", "caption"]
+                        },
+                        description: "各張上傳照片之分類與正式圖說"
+                    }
+                },
+                required: ["documentTitle", "meetingInfo", "executiveSummary", "agendaDiscussions", "resolutions", "actionItems", "nextMeetingAndOthers"]
+            };
+        }
+
         async function generateMeetingMinutes() {
             const rawNotes = el.rawNotes.value.trim();
             if (!rawNotes && state.attachedFiles.length === 0) {
@@ -2336,23 +2505,25 @@
                 const imageFiles = binaryFiles.filter(f => f.mimeType.startsWith('image/'));
                 const totalBinarySize = binaryFiles.reduce((acc, f) => acc + (f.size || 0), 0);
 
-                const useMapReduce = binaryFiles.length >= 2 || heavyFiles.length >= 1 || totalBinarySize > 2 * 1024 * 1024;
+                // 手機加速策略：僅在多段影音、大於 12MB 或照片超過 4 張時才啟用分段 Map-Reduce，否則一次直出更快
+                const useMapReduce = heavyFiles.length >= 2 || totalBinarySize > 12 * 1024 * 1024 || imageFiles.length > 4 || (heavyFiles.length >= 1 && imageFiles.length >= 3);
 
                 let extractedSectionsText = '';
                 let finalUsedModel = getActiveModelName();
 
                 if (useMapReduce && binaryFiles.length > 0) {
-                    const totalSteps = heavyFiles.length + Math.ceil(imageFiles.length / 2) + 1;
+                    const imageBatchSize = 4;
+                    const totalSteps = heavyFiles.length + Math.ceil(imageFiles.length / imageBatchSize) + 1;
                     let completedSteps = 0;
 
                     const mapSystemPrompt = [
                         "你是高精準度逐字聽寫與會議／訪廠／課程紀錄分析師。",
                         "領域校詞參考：" + meta.industry,
                         "語言要求：" + meta.language,
-                        "【最高忠實原則】",
+                        "【最高忠實與詳盡原則】",
                         "1. 100% 忠實依據音檔或圖片實際聽見／看見的內容整理，絕對禁止憑空編造、猜測或硬塞錄音裡沒說過的產業名詞、法規或決議。",
-                        "2. 若音檔內容是教育訓練課程、講座或簡報教學，請如實整理課程主題、講師核心概念、案例、公式與實作步驟。",
-                        "3. 完整保留所有人名、專有名詞、數據、日期與重要論點，直接輸出純文字條列筆記，不要客套開場白。"
+                        "2. 務必完整保留所有具體細節：包含機台型號、數值參數、異常現象、故障原因、解決條件、人名、數量、日期與決議邏輯，切勿寫得含糊籠統。",
+                        "3. 直接輸出結構清晰的純文字條列筆記，不要客套開場白。"
                     ].join("\n");
 
                     for (let i = 0; i < heavyFiles.length; i++) {
@@ -2377,7 +2548,7 @@
                             mf.extractedSummary = mapRes.text.trim();
                             renderAttachedFiles();
                             if (i < heavyFiles.length - 1 || imageFiles.length > 0) {
-                                await sleep(2000);
+                                await sleep(400);
                             }
                         } else {
                             setGenerateProgress('沿用已解析快取：' + mf.name, stepPct);
@@ -2387,10 +2558,10 @@
                         completedSteps++;
                     }
 
-                    for (let i = 0; i < imageFiles.length; i += 2) {
-                        const batch = imageFiles.slice(i, i + 2);
-                        const batchIdx = Math.floor(i / 2) + 1;
-                        const totalBatches = Math.ceil(imageFiles.length / 2);
+                    for (let i = 0; i < imageFiles.length; i += imageBatchSize) {
+                        const batch = imageFiles.slice(i, i + imageBatchSize);
+                        const batchIdx = Math.floor(i / imageBatchSize) + 1;
+                        const totalBatches = Math.ceil(imageFiles.length / imageBatchSize);
                         const stepPct = Math.round(((completedSteps + 0.5) / totalSteps) * 85) + 5;
                         const label = '辨識照片與名片 (第 ' + batchIdx + '/' + totalBatches + ' 批)';
 
@@ -2416,9 +2587,13 @@
                             };
                             const imgRes = await callGeminiWithFallback(imgPayload, apiKey, label, stepPct);
                             batch[0].extractedSummary = imgRes.text.trim();
-                            if (batch[1]) batch[1].extractedSummary = '__MERGED_WITH_PREV__';
+                            for (let b = 1; b < batch.length; b++) {
+                                batch[b].extractedSummary = '__MERGED_WITH_PREV__';
+                            }
                             renderAttachedFiles();
-                            await sleep(1500);
+                            if (i + imageBatchSize < imageFiles.length) {
+                                await sleep(400);
+                            }
                         }
 
                         if (batch[0].extractedSummary && batch[0].extractedSummary !== '__MERGED_WITH_PREV__') {
@@ -2430,15 +2605,16 @@
                 }
 
                 const systemInstructionText = [
-                    "你是資深企業管理顧問與董事會等級秘書長，專精於產出極致嚴謹且 100% 忠於事實的企業級正式會議／訪廠／課程記錄。",
+                    "你是資深企業管理顧問與董事會等級秘書長，專精於產出極致嚴謹、具體詳盡且 100% 忠於事實的企業級正式會議／訪廠／課程記錄。",
                     "領域校詞參考：" + meta.industry + "（僅供同音字校對，絕不可將素材中未提及的法規或產業術語憑空編入紀錄）。",
                     "語言與翻譯要求：" + meta.language + "。若素材含英文、日文或其他外語，請精準翻譯為自然專業之繁體中文。",
-                    "【最高鐵律：反幻覺、多模態圖文整合與零 AI 痕跡】",
+                    "【最高鐵律：反幻覺、極致詳盡、多模態圖文整合與零 AI 痕跡】",
                     "1. 100% 忠實根據提供的錄音解析、照片辨識與文字筆記撰寫；絕對禁止杜撰素材中未提及的議題、部門、人名、日期或法規。",
-                    "2. 【名片自動整合】：若照片中包含名片，務必將名片上的「公司、姓名、職稱」自動合併補齊至 meetingInfo.attendees（出席人員），並將完整聯絡資訊填入 businessCards 陣列。",
-                    "3. 【現場／廠房／環境／合照照片整理】：若素材包含會議地點環境、廠房設備、產品或人員合照，請在內文適度記錄現場訪視／交流實況，並於 photoCaptions 陣列中為每一張上傳照片提供對應的 fileName、category（名片／廠房環境／人員合照／白板簡報／其他）與正式企業公文圖說（caption）。",
-                    "4. 絕對禁止出現任何機器人開場白、結語或自我指稱，絕對禁止使用任何 Markdown 符號（**、*、#、---、```）與 Emoji。",
-                    "5. 嚴格依照指定的 JSON Schema 輸出結構化資料。"
+                    "2. 【禁止含糊籠統】：凡是素材中提到的具體機台型號、規格參數、數值（如 RPM、數量、金額、日期）、故障現象、因果分析、負責人員與執行條件，必須完整寫進議題討論與 subPoints 中，不可一筆帶過。",
+                    "3. 【名片自動整合】：若照片中包含名片，務必將名片上的「公司、姓名、職稱」自動合併補齊至 meetingInfo.attendees（出席人員），並將完整聯絡資訊填入 businessCards 陣列。",
+                    "4. 【現場／廠房／環境／合照照片整理】：若素材包含會議地點環境、廠房設備、產品或人員合照，請在內文適度記錄現場訪視／交流實況，並於 photoCaptions 陣列中為每一張上傳照片提供對應的 fileName、category（名片／廠房環境／人員合照／白板簡報／其他）與正式企業公文圖說（caption）。",
+                    "5. 絕對禁止出現任何機器人開場白、結語或自我指稱，絕對禁止使用任何 Markdown 符號（**、*、#、---、```）與 Emoji。",
+                    "6. 嚴格依照指定的 JSON Schema 輸出結構化資料。"
                 ].join("\n");
 
                 let finalPrompt = "請完全忠實依據以下基本資料與所有素材解析內容，整合產出一份完整、結構嚴謹的正式公文級記錄：\n\n";
@@ -2472,108 +2648,15 @@
 
                 const finalUserParts = [{ text: finalPrompt }];
 
-                if (!useMapReduce && binaryFiles.length === 1) {
-                    finalUserParts.push(await ensureBinaryUploadedForAi(binaryFiles[0], apiKey, '編碼素材', 40));
+                if (!useMapReduce && binaryFiles.length > 0) {
+                    for (let idx = 0; idx < binaryFiles.length; idx++) {
+                        const bf = binaryFiles[idx];
+                        const pct = 20 + Math.round(((idx + 1) / binaryFiles.length) * 55);
+                        finalUserParts.push(await ensureBinaryUploadedForAi(bf, apiKey, '載入素材 (' + (idx + 1) + '/' + binaryFiles.length + ')', pct));
+                    }
                 }
 
-                const responseSchema = {
-                    type: "OBJECT",
-                    properties: {
-                        documentTitle: { type: "STRING", description: "正式標題（依素材實際主題命名）" },
-                        meetingInfo: {
-                            type: "OBJECT",
-                            properties: {
-                                date: { type: "STRING" },
-                                location: { type: "STRING" },
-                                chair: { type: "STRING" },
-                                recorder: { type: "STRING" },
-                                attendees: { type: "STRING" }
-                            },
-                            required: ["date", "location", "chair", "recorder", "attendees"]
-                        },
-                        executiveSummary: {
-                            type: "ARRAY",
-                            items: { type: "STRING" },
-                            description: "壹、核心摘要之條列重點（不含編號）"
-                        },
-                        agendaDiscussions: {
-                            type: "ARRAY",
-                            items: {
-                                type: "OBJECT",
-                                properties: {
-                                    topicTitle: { type: "STRING", description: "議題或課程章節主標題（不含編號）" },
-                                    points: {
-                                        type: "ARRAY",
-                                        items: {
-                                            type: "OBJECT",
-                                            properties: {
-                                                summary: { type: "STRING", description: "討論重點或課程核心內容（不含編號）" },
-                                                subPoints: {
-                                                    type: "ARRAY",
-                                                    items: { type: "STRING" },
-                                                    description: "細部補充說明、案例或數據細節（不含編號）"
-                                                }
-                                            },
-                                            required: ["summary"]
-                                        }
-                                    }
-                                },
-                                required: ["topicTitle", "points"]
-                            }
-                        },
-                        resolutions: {
-                            type: "ARRAY",
-                            items: { type: "STRING" },
-                            description: "參、決議事項或核心結論（不含編號）"
-                        },
-                        actionItems: {
-                            type: "ARRAY",
-                            items: {
-                                type: "OBJECT",
-                                properties: {
-                                    task: { type: "STRING", description: "具體行動任務或課後應用項目" },
-                                    owner: { type: "STRING", description: "負責人員或部門" },
-                                    dueDate: { type: "STRING", description: "預計完成日期或里程碑" },
-                                    remarks: { type: "STRING", description: "備註" }
-                                },
-                                required: ["task", "owner", "dueDate"]
-                            }
-                        },
-                        nextMeetingAndOthers: {
-                            type: "ARRAY",
-                            items: { type: "STRING" },
-                            description: "伍、臨時動議、補充事項與後續安排"
-                        },
-                        businessCards: {
-                            type: "ARRAY",
-                            items: {
-                                type: "OBJECT",
-                                properties: {
-                                    company: { type: "STRING", description: "公司或機構名稱" },
-                                    name: { type: "STRING", description: "姓名" },
-                                    title: { type: "STRING", description: "職稱／部門" },
-                                    contact: { type: "STRING", description: "電話、手機、Email 或地址等聯絡資訊" }
-                                },
-                                required: ["name"]
-                            },
-                            description: "從名片照片中自動擷取之與會人員聯絡資訊（無名片時為空陣列）"
-                        },
-                        photoCaptions: {
-                            type: "ARRAY",
-                            items: {
-                                type: "OBJECT",
-                                properties: {
-                                    fileName: { type: "STRING", description: "對應上傳照片之原始檔名" },
-                                    category: { type: "STRING", description: "分類：名片、廠房環境、人員合照、白板簡報、其他" },
-                                    caption: { type: "STRING", description: "正式企業公文風格之照片說明文字" }
-                                },
-                                required: ["fileName", "category", "caption"]
-                            },
-                            description: "各張上傳照片之分類與正式圖說"
-                        }
-                    },
-                    required: ["documentTitle", "meetingInfo", "executiveSummary", "agendaDiscussions", "resolutions", "actionItems", "nextMeetingAndOthers"]
-                };
+                const responseSchema = getCorporateDocSchema();
 
                 const finalPayload = {
                     contents: [{ role: "user", parts: finalUserParts }],
@@ -2594,9 +2677,10 @@
                 finalUsedModel = finalRes.usedModel;
 
                 const parsed = JSON.parse(finalRes.text);
+                pushDocUndoSnapshot();
                 renderCorporateDocument(parsed, imageFiles);
                 switchMobileTab('preview');
-                const modeNote = useMapReduce ? '（已完成全部分段解析與總彙整）' : '';
+                const modeNote = useMapReduce ? '（已完成全部分段解析與總彙整）' : '（高速單次直出完成）';
                 showToast('正式記錄已生成完畢！' + modeNote + ' [' + finalUsedModel + ']', 'success');
 
             } catch (err) {
@@ -2616,8 +2700,88 @@
             el.btnGenerateIcon.classList.toggle('hidden', loading);
             el.btnGenerateSpinner.classList.toggle('hidden', !loading);
             el.btnGenerateText.textContent = loading
-                ? '正在分段解析素材與彙整企業公文...'
+                ? '正在解析素材與彙整企業公文...'
                 : '啟動 AI 生成企業級會議記錄';
+        }
+
+        async function reviseDocumentWithAi() {
+            const instruction = el.aiRevisionInput.value.trim();
+            if (!instruction) {
+                showToast('請先輸入修改要求，或點擊上方的快速潤稿按鈕！', 'warning');
+                el.aiRevisionInput.focus();
+                return;
+            }
+            if (state.isRevising || state.isGenerating) return;
+
+            const apiKey = state.customApiKey.trim();
+            if (!apiKey) {
+                showToast('請先於右上角「雲端設定」填入您的 Gemini API Key。', 'warning');
+                openSettingsModal();
+                return;
+            }
+
+            state.isRevising = true;
+            el.btnApplyAiRevision.disabled = true;
+            const origBtnText = el.btnApplyAiRevision.textContent;
+            el.btnApplyAiRevision.textContent = 'AI 修改中...';
+
+            try {
+                const currentDocText = el.corporateDocCanvas.innerText || '';
+                const imageFiles = state.attachedFiles.filter(f => f.kind === 'binary' && f.mimeType.startsWith('image/'));
+                const cachedSummaries = state.attachedFiles
+                    .filter(f => f.extractedSummary && f.extractedSummary !== '__MERGED_WITH_PREV__')
+                    .map(f => '【原始素材解析：' + f.name + '】\n' + f.extractedSummary)
+                    .join('\n\n');
+                const rawNotes = el.rawNotes.value.trim();
+
+                const systemPrompt = [
+                    "你是資深企業管理顧問與董事會等級秘書長，現正依據使用者指示優化與修訂現有正式會議記錄。",
+                    "語言要求：" + el.metaLanguage.value,
+                    "【最高原則】",
+                    "1. 嚴格遵照使用者的修改指令進行補齊、改寫、詳述或調整結構。",
+                    "2. 只能根據現有公文內容與原始素材解析紀錄補充真實細節，不可憑空捏造沒發生過的數據或人名。",
+                    "3. 若原本有照片檔名清單，請保留 photoCaptions 以維持公文附錄照片與圖說完整。",
+                    "4. 絕對禁止任何 Markdown 符號、Emoji 或機器人開場白，嚴格以 JSON Schema 輸出。"
+                ].join("\n");
+
+                let userPrompt = "【使用者明確修改指令】\n" + instruction + "\n\n";
+                userPrompt += "【目前的會議記錄內容】\n" + currentDocText + "\n\n";
+                if (rawNotes) {
+                    userPrompt += "【原始補充筆記／逐字稿】\n" + rawNotes + "\n\n";
+                }
+                if (cachedSummaries) {
+                    userPrompt += "【原始錄音與照片完整解析紀錄（可從此補回遺漏細節）】\n" + cachedSummaries + "\n\n";
+                }
+                if (imageFiles.length > 0) {
+                    userPrompt += "【本次上傳照片檔名清單】\n" + imageFiles.map((img, i) => (i + 1) + ". " + img.name).join("\n") + "\n";
+                }
+
+                const payload = {
+                    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: getCorporateDocSchema(),
+                        temperature: 0.2
+                    }
+                };
+
+                const res = await callGeminiWithFallback(payload, apiKey, '正在依指令優化公文', 80);
+                const parsed = JSON.parse(res.text);
+
+                pushDocUndoSnapshot();
+                renderCorporateDocument(parsed, imageFiles);
+                el.aiRevisionInput.value = '';
+                showToast('公文已依您的指令修改完成！（若想還原可點「↩ 復原」）', 'success');
+            } catch (err) {
+                console.error('AI revision error:', err);
+                showToast(err.message || 'AI 修改公文時發生錯誤，請稍後重試。', 'error');
+            } finally {
+                state.isRevising = false;
+                el.btnApplyAiRevision.disabled = false;
+                el.btnApplyAiRevision.textContent = origBtnText;
+                hideGenerateProgress();
+            }
         }
 
         // ============================================================
@@ -2854,65 +3018,188 @@
         }
 
         // ============================================================
-        // 9. Word 匯出、PDF 直出與手機分享、複製與一鍵歸檔
+        // 8.5 公文表格編輯與復原工具（支援手機與電腦一鍵刪列、刪欄、刪整張表）
         // ============================================================
-        function buildWordCompatibleHtml() {
-            const docInnerHtml = el.corporateDocCanvas.innerHTML;
-            const title = extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄';
-
-            return '<!DOCTYPE html>' +
-                '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
-                '<head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title>' +
-                '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->' +
-                '<style>' +
-                '@page { size: 21cm 29.7cm; margin: 2cm 2cm 2cm 2cm; }' +
-                'body { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; line-height: 1.5; color: #000000; }' +
-                'h1 { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 18pt; font-weight: bold; text-align: center; color: #000000; margin-bottom: 14pt; }' +
-                'p { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; color: #000000; margin-top: 4pt; margin-bottom: 6pt; line-height: 1.5; }' +
-                'p.level-1 { font-weight: bold; margin-top: 12pt; margin-left: 0; }' +
-                'p.level-2 { margin-left: 14pt; } p.level-3 { margin-left: 28pt; } p.level-4 { margin-left: 42pt; }' +
-                'table { width: 100%; border-collapse: collapse; margin-top: 8pt; margin-bottom: 12pt; font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; color: #000000; }' +
-                'th, td { border: 1pt solid #000000; padding: 5pt 6pt; vertical-align: top; font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; color: #000000; }' +
-                'th { font-weight: bold; background-color: #f2f2f2; text-align: left; }' +
-                'table.photo-appendix-table td { text-align: center; padding: 8pt; }' +
-                'table.photo-appendix-table img { max-width: 100%; height: auto; }' +
-                'p.photo-caption { font-size: 11pt; text-align: left; margin-top: 4pt; line-height: 1.4; }' +
-                '</style></head><body>' + docInnerHtml + '</body></html>';
+        function pushDocUndoSnapshot() {
+            clearActiveCellHighlight();
+            state.docUndoStack.push(el.corporateDocCanvas.innerHTML);
+            if (state.docUndoStack.length > 15) {
+                state.docUndoStack.shift();
+            }
+            el.btnDocUndo.disabled = state.docUndoStack.length === 0;
         }
 
-        function exportToWord() {
-            try {
-                const wordHtml = buildWordCompatibleHtml();
-                const title = sanitizeFileName(extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄');
-                const fileName = title + '.doc';
-                const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = fileName;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(url), 1500);
-                showToast('已下載「' + fileName + '」（若使用 iPhone 可點「分享 Word (LINE)」直接傳給同事或存檔案）', 'success');
-            } catch (err) {
-                console.error(err);
-                showToast('匯出 Word 檔案時發生錯誤。', 'error');
+        function undoDocEdit() {
+            if (state.docUndoStack.length === 0) return;
+            const prevHtml = state.docUndoStack.pop();
+            el.corporateDocCanvas.innerHTML = prevHtml;
+            state.activeTableCell = null;
+            el.btnDocUndo.disabled = state.docUndoStack.length === 0;
+            runZeroAiTraceAudit();
+            showToast('已復原至上一步公文內容。', 'info');
+        }
+
+        function clearActiveCellHighlight() {
+            el.corporateDocCanvas.querySelectorAll('.active-table-cell').forEach(cell => {
+                cell.classList.remove('active-table-cell');
+            });
+        }
+
+        function setActiveTableCell(cell) {
+            clearActiveCellHighlight();
+            state.activeTableCell = cell || null;
+            if (cell && el.corporateDocCanvas.contains(cell)) {
+                cell.classList.add('active-table-cell');
             }
         }
 
-        async function shareWordViaMobile() {
-            try {
-                const wordHtml = buildWordCompatibleHtml();
-                const title = sanitizeFileName(extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄');
-                const fileName = title + '.doc';
-                const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
-                const wordFile = new File([blob], fileName, { type: 'application/msword' });
+        function getActiveCellOrWarn() {
+            if (!state.activeTableCell || !el.corporateDocCanvas.contains(state.activeTableCell)) {
+                showToast('請先點一下公文內要修改的「表格任一格」（會出現藍框標示），再按此按鈕！', 'warning');
+                return null;
+            }
+            return state.activeTableCell;
+        }
 
+        function addTableRowBelow() {
+            const cell = getActiveCellOrWarn();
+            if (!cell) return;
+            const tr = cell.closest('tr');
+            if (!tr || !tr.parentNode) return;
+            pushDocUndoSnapshot();
+            const newTr = document.createElement('tr');
+            const colCount = tr.children.length;
+            for (let i = 0; i < colCount; i++) {
+                const td = document.createElement('td');
+                td.innerHTML = '待填寫';
+                newTr.appendChild(td);
+            }
+            tr.parentNode.insertBefore(newTr, tr.nextSibling);
+            setActiveTableCell(newTr.children[0]);
+            showToast('已新增一列。', 'success');
+        }
+
+        function deleteActiveTableRow() {
+            const cell = getActiveCellOrWarn();
+            if (!cell) return;
+            const tr = cell.closest('tr');
+            const table = cell.closest('table');
+            if (!tr || !table) return;
+            pushDocUndoSnapshot();
+            const allRows = table.querySelectorAll('tr');
+            if (allRows.length <= 1) {
+                table.remove();
+                state.activeTableCell = null;
+                showToast('表格僅剩最後一列，已將整個表格刪除。', 'info');
+            } else {
+                tr.remove();
+                state.activeTableCell = null;
+                showToast('已刪除該列。', 'success');
+            }
+        }
+
+        function deleteActiveTableColumn() {
+            const cell = getActiveCellOrWarn();
+            if (!cell) return;
+            const tr = cell.closest('tr');
+            const table = cell.closest('table');
+            if (!tr || !table) return;
+            const colIndex = Array.from(tr.children).indexOf(cell);
+            if (colIndex < 0) return;
+
+            pushDocUndoSnapshot();
+            const rows = Array.from(table.querySelectorAll('tr'));
+            rows.forEach((row) => {
+                if (row.children[colIndex]) {
+                    row.children[colIndex].remove();
+                }
+            });
+            const remainingCells = table.querySelectorAll('td, th').length;
+            if (remainingCells === 0) {
+                table.remove();
+                showToast('已移除最後一欄並刪除空白表格。', 'info');
+            } else {
+                showToast('已刪除該欄（第 ' + (colIndex + 1) + ' 欄）。', 'success');
+            }
+            state.activeTableCell = null;
+        }
+
+        async function deleteWholeActiveTable() {
+            const cell = getActiveCellOrWarn();
+            if (!cell) return;
+            const table = cell.closest('table');
+            if (!table) return;
+            const ok = await showConfirm('刪除整個表格', '確定要刪除目前選取的這整張表格嗎？（刪除後仍可點「↩ 復原」）');
+            if (!ok) return;
+            pushDocUndoSnapshot();
+            table.remove();
+            state.activeTableCell = null;
+            showToast('已刪除整個表格。', 'success');
+        }
+
+        // ============================================================
+        // 9. Word 匯出、PDF 直出與手機分享、複製與一鍵歸檔
+        // ============================================================
+        function getCleanCorporateDocHtml() {
+            const tmp = el.corporateDocCanvas.cloneNode(true);
+            tmp.querySelectorAll('.active-table-cell').forEach(c => c.classList.remove('active-table-cell'));
+            return tmp.innerHTML;
+        }
+
+        function buildWordCompatibleHtml() {
+            const docInnerHtml = getCleanCorporateDocHtml();
+            const title = extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄';
+            return (
+                '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+                '<head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title>' +
+                '<style>' +
+                '@page { size: A4 portrait; margin: 20mm 18mm; }' +
+                'body { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; line-height: 1.6; color: #000000; }' +
+                'h1 { font-size: 18pt; font-weight: bold; text-align: center; margin: 0 0 14pt 0; color: #000000; }' +
+                'h2 { font-size: 14pt; font-weight: bold; margin: 12pt 0 6pt 0; color: #000000; }' +
+                'p { font-size: 14pt; margin: 4pt 0 6pt 0; color: #000000; }' +
+                '.level-1 { font-weight: bold; margin-top: 14pt; margin-left: 0; }' +
+                '.level-2 { margin-left: 16pt; margin-top: 6pt; }' +
+                '.level-3 { margin-left: 32pt; margin-top: 4pt; }' +
+                '.level-4 { margin-left: 48pt; margin-top: 2pt; }' +
+                'table { width: 100%; border-collapse: collapse; margin: 8pt 0 14pt 0; font-size: 14pt; }' +
+                'th, td { border: 1px solid #000000; padding: 6pt 8pt; vertical-align: top; color: #000000; font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; font-size: 14pt; }' +
+                'th { font-weight: bold; background-color: #f3f4f6; text-align: left; }' +
+                '.photo-appendix-table td { text-align: center; vertical-align: top; padding: 8pt; }' +
+                '.photo-appendix-table img { max-width: 240pt; height: auto; }' +
+                '.photo-caption { font-size: 11pt; text-align: left; margin-top: 4pt; }' +
+                '</style></head><body>' +
+                docInnerHtml +
+                '</body></html>'
+            );
+        }
+
+        function exportToWord() {
+            const title = sanitizeFileName(extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄');
+            const wordHtml = buildWordCompatibleHtml();
+            const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = title + '.doc';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast('已下載企業標準 Word 檔：「' + title + '.doc」', 'success');
+        }
+
+        async function shareWordViaMobile() {
+            const title = sanitizeFileName(extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄');
+            const fileName = title + '.doc';
+            const wordHtml = buildWordCompatibleHtml();
+            const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
+            try {
+                const wordFile = new File([blob], fileName, { type: 'application/msword' });
                 if (navigator.canShare && navigator.canShare({ files: [wordFile] })) {
                     await navigator.share({
                         title: title,
-                        text: '會議記錄 Word 檔：' + title,
+                        text: '會議記錄 Word 檔：' + fileName,
                         files: [wordFile]
                     });
                     return;
@@ -2920,8 +3207,94 @@
                 exportToWord();
             } catch (err) {
                 if (err && err.name === 'AbortError') return;
-                console.warn('Share Word fallback:', err);
                 exportToWord();
+            }
+        }
+
+        // 智慧分頁預排演算法：逐一測量每個段落與表格列高度，若會跨頁則主動插入分頁留白，徹底杜絕文字被切半
+        function applySmartPdfPageBreaks(rootEl, pageHeightPx) {
+            const makeSpacer = (h) => {
+                const div = document.createElement('div');
+                div.style.height = Math.max(0, Math.ceil(h)) + 'px';
+                div.style.width = '100%';
+                div.style.display = 'block';
+                return div;
+            };
+
+            let safety = 0;
+            let idx = 0;
+            while (idx < rootEl.children.length && safety < 400) {
+                safety++;
+                const child = rootEl.children[idx];
+                const rootTop = rootEl.getBoundingClientRect().top;
+                const rect = child.getBoundingClientRect();
+                const topRel = rect.top - rootTop;
+                const bottomRel = rect.bottom - rootTop;
+                const height = rect.height;
+
+                if (height <= 0) {
+                    idx++;
+                    continue;
+                }
+
+                const startPage = Math.floor(topRel / pageHeightPx);
+                const endPage = Math.floor((bottomRel - 2) / pageHeightPx);
+
+                if (endPage > startPage) {
+                    if (child.tagName === 'TABLE') {
+                        const tbody = child.querySelector('tbody') || child;
+                        const thead = child.querySelector('thead');
+                        const rows = Array.from(tbody.children).filter(r => r.tagName === 'TR');
+
+                        let splitRowIdx = -1;
+                        for (let r = 0; r < rows.length; r++) {
+                            const rRect = rows[r].getBoundingClientRect();
+                            const rTop = rRect.top - rootTop;
+                            const rBottom = rRect.bottom - rootTop;
+                            const rStartPage = Math.floor(rTop / pageHeightPx);
+                            const rEndPage = Math.floor((rBottom - 2) / pageHeightPx);
+                            if (rEndPage > rStartPage && rRect.height < pageHeightPx) {
+                                splitRowIdx = r;
+                                break;
+                            }
+                        }
+
+                        if (splitRowIdx === 0) {
+                            const nextPageTop = (startPage + 1) * pageHeightPx;
+                            rootEl.insertBefore(makeSpacer(nextPageTop - topRel + 4), child);
+                            idx += 2;
+                            continue;
+                        } else if (splitRowIdx > 0) {
+                            const newTable = document.createElement('table');
+                            newTable.className = child.className;
+                            if (thead) {
+                                newTable.appendChild(thead.cloneNode(true));
+                            }
+                            const newTbody = document.createElement('tbody');
+                            for (let r = splitRowIdx; r < rows.length; r++) {
+                                newTbody.appendChild(rows[r]);
+                            }
+                            newTable.appendChild(newTbody);
+
+                            const prevRect = child.getBoundingClientRect();
+                            const prevBottom = prevRect.bottom - rootTop;
+                            const prevPage = Math.floor((prevBottom - 2) / pageHeightPx);
+                            const nextPageTop = (prevPage + 1) * pageHeightPx;
+                            const spacer = makeSpacer(nextPageTop - prevBottom + 4);
+
+                            rootEl.insertBefore(spacer, child.nextSibling);
+                            rootEl.insertBefore(newTable, spacer.nextSibling);
+                            idx += 2;
+                            continue;
+                        }
+                    } else if (height < pageHeightPx) {
+                        const nextPageTop = (startPage + 1) * pageHeightPx;
+                        rootEl.insertBefore(makeSpacer(nextPageTop - topRel + 4), child);
+                        idx += 2;
+                        continue;
+                    }
+                }
+                idx++;
             }
         }
 
@@ -2936,20 +3309,27 @@
             el.btnPrintPdf.disabled = true;
             el.iconPdfDownload.classList.add('hidden');
             el.iconPdfSpinner.classList.remove('hidden');
-            el.btnPdfText.textContent = '正在產生 PDF...';
+            el.btnPdfText.textContent = '正在智慧分頁並產生 PDF...';
 
             let offscreenHost = null;
             try {
                 const title = sanitizeFileName(extractTitleFromDoc() || el.metaTitle.value.trim() || '企業會議記錄');
                 const fileName = title + '.pdf';
-                // A4 扣除左右 10mm 邊界後可用寬度約 718px，鎖定 680px 確保表格右側絕不超框被裁切
-                const pdfRenderWidth = 680;
+                // A4 寬 210mm，扣除左右各 12mm 邊界 = 186mm；鎖定 640px 寬度並置於 left:0 徹底避免 iOS 右側裁切
+                const pdfRenderWidth = 640;
+                const marginX = 12;
+                const marginY = 12;
+                const contentWidthMm = 210 - marginX * 2;
+                const contentHeightMm = 297 - marginY * 2;
+                const pageHeightPx = Math.floor(contentHeightMm * (pdfRenderWidth / contentWidthMm)) - 14;
 
                 offscreenHost = document.createElement('div');
                 offscreenHost.style.position = 'fixed';
-                offscreenHost.style.left = '-9999px';
+                offscreenHost.style.left = '0';
                 offscreenHost.style.top = '0';
                 offscreenHost.style.width = pdfRenderWidth + 'px';
+                offscreenHost.style.zIndex = '-9999';
+                offscreenHost.style.pointerEvents = 'none';
                 offscreenHost.style.background = '#ffffff';
                 offscreenHost.style.padding = '0';
                 offscreenHost.style.margin = '0';
@@ -2957,47 +3337,53 @@
 
                 const pdfStyle = document.createElement('style');
                 pdfStyle.textContent =
-                    '.pdf-export-root { width: 680px !important; max-width: 680px !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box !important; background: #ffffff !important; color: #000000 !important; }' +
-                    '.pdf-export-root h1 { font-size: 16pt !important; margin: 0 0 12pt 0 !important; }' +
-                    '.pdf-export-root p { font-size: 12.5pt !important; line-height: 1.6 !important; }' +
-                    '.pdf-export-root table { width: 100% !important; max-width: 680px !important; table-layout: fixed !important; border-collapse: collapse !important; margin: 8pt 0 14pt 0 !important; }' +
-                    '.pdf-export-root th, .pdf-export-root td { font-size: 11.5pt !important; line-height: 1.45 !important; padding: 5px 6px !important; border: 1px solid #000000 !important; word-break: break-word !important; overflow-wrap: anywhere !important; box-sizing: border-box !important; }' +
-                    '.pdf-export-root img { max-width: 100% !important; height: auto !important; }';
+                    '.pdf-clean-doc { width: 640px; max-width: 640px; padding: 0 4px; margin: 0; box-sizing: border-box; background: #ffffff; color: #000000; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; line-height: 1.65; word-break: break-word; overflow-wrap: anywhere; }' +
+                    '.pdf-clean-doc * { box-sizing: border-box; color: #000000; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; max-width: 100%; }' +
+                    '.pdf-clean-doc h1 { font-size: 16pt; font-weight: 700; text-align: center; margin: 0 0 12pt 0; line-height: 1.4; }' +
+                    '.pdf-clean-doc h2 { font-size: 13pt; font-weight: 700; margin: 10pt 0 5pt 0; }' +
+                    '.pdf-clean-doc p { font-size: 11.5pt; line-height: 1.65; margin: 3pt 0 6pt 0; text-align: left; }' +
+                    '.pdf-clean-doc .level-1 { margin-left: 0; font-weight: 700; margin-top: 12pt; font-size: 12.5pt; }' +
+                    '.pdf-clean-doc .level-2 { margin-left: 1em; margin-top: 4pt; }' +
+                    '.pdf-clean-doc .level-3 { margin-left: 2em; margin-top: 3pt; }' +
+                    '.pdf-clean-doc .level-4 { margin-left: 3em; margin-top: 2pt; }' +
+                    '.pdf-clean-doc table { width: 100%; max-width: 632px; table-layout: fixed; border-collapse: collapse; margin: 8pt 0 12pt 0; }' +
+                    '.pdf-clean-doc th, .pdf-clean-doc td { font-size: 10.5pt; line-height: 1.45; padding: 5px 6px; border: 1px solid #000000; vertical-align: top; word-break: break-word; overflow-wrap: anywhere; }' +
+                    '.pdf-clean-doc th { font-weight: 700; background-color: #f3f4f6; text-align: left; }' +
+                    '.pdf-clean-doc .photo-appendix-table td { text-align: center; padding: 6px; }' +
+                    '.pdf-clean-doc .photo-appendix-table img { width: 100%; max-width: 280px; height: auto; display: block; margin: 0 auto 4px auto; border: 1px solid #cbd5e1; }' +
+                    '.pdf-clean-doc .photo-caption { font-size: 9.5pt; line-height: 1.4; text-align: left; margin: 4px 0 0 0; }';
                 offscreenHost.appendChild(pdfStyle);
 
-                const clone = el.corporateDocCanvas.cloneNode(true);
-                clone.removeAttribute('id');
-                clone.removeAttribute('contenteditable');
-                clone.classList.add('pdf-export-root');
-                clone.style.boxShadow = 'none';
-                clone.style.maxWidth = pdfRenderWidth + 'px';
-                clone.style.width = pdfRenderWidth + 'px';
-                clone.style.minHeight = 'auto';
-                clone.style.margin = '0';
-                clone.style.padding = '0';
-                clone.style.backgroundColor = '#ffffff';
-                clone.style.color = '#000000';
-                clone.style.fontFamily = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+                const clone = document.createElement('div');
+                clone.className = 'pdf-clean-doc';
+                clone.innerHTML = getCleanCorporateDocHtml();
 
                 offscreenHost.appendChild(clone);
                 document.body.appendChild(offscreenHost);
 
+                // 等待圖片與字體版面計算完成，再執行智慧分頁預排
+                await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                applySmartPdfPageBreaks(clone, pageHeightPx);
+                await new Promise(r => requestAnimationFrame(r));
+
                 const opt = {
-                    margin: [12, 10, 12, 10],
+                    margin: [marginY, marginX, marginY, marginX],
                     filename: fileName,
-                    image: { type: 'jpeg', quality: 0.94 },
+                    image: { type: 'jpeg', quality: 0.92 },
                     html2canvas: {
-                        scale: 2,
+                        scale: window.innerWidth < 768 ? 1.5 : 2,
                         useCORS: true,
                         logging: false,
                         backgroundColor: '#ffffff',
                         width: pdfRenderWidth,
                         windowWidth: pdfRenderWidth,
+                        x: 0,
+                        y: 0,
                         scrollX: 0,
                         scrollY: 0
                     },
                     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'h1', '.level-1', 'img'] }
+                    pagebreak: { mode: ['css', 'legacy'] }
                 };
 
                 const pdfBlob = await window.html2pdf().set(opt).from(clone).outputPdf('blob');
@@ -3194,7 +3580,7 @@
             const title = el.metaTitle.value.trim() || extractTitleFromDoc() || '企業會議記錄';
             const dateStr = el.metaDate.value.trim() || new Date().toLocaleDateString('zh-TW');
             const recorder = el.metaRecorder.value.trim() || '未填寫';
-            const html = el.corporateDocCanvas.innerHTML;
+            const html = getCleanCorporateDocHtml();
             const nowMs = Date.now();
 
             if (state.firebaseReady && state.currentUser && state.db) {
@@ -3405,6 +3791,30 @@
             el.btnLoadSample.addEventListener('click', loadConsultantSample);
             el.btnGenerate.addEventListener('click', generateMeetingMinutes);
             el.corporateDocCanvas.addEventListener('input', runZeroAiTraceAudit);
+            el.corporateDocCanvas.addEventListener('click', (e) => {
+                const cell = e.target.closest('td, th');
+                setActiveTableCell(cell);
+            });
+
+            el.btnTableAddRow.addEventListener('click', addTableRowBelow);
+            el.btnTableDelRow.addEventListener('click', deleteActiveTableRow);
+            el.btnTableDelCol.addEventListener('click', deleteActiveTableColumn);
+            el.btnTableDelAll.addEventListener('click', deleteWholeActiveTable);
+            el.btnDocUndo.addEventListener('click', undoDocEdit);
+
+            el.btnApplyAiRevision.addEventListener('click', reviseDocumentWithAi);
+            el.aiRevisionInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    reviseDocumentWithAi();
+                }
+            });
+            document.querySelectorAll('.ai-revise-chip').forEach((chip) => {
+                chip.addEventListener('click', () => {
+                    el.aiRevisionInput.value = chip.getAttribute('data-prompt') || '';
+                    el.aiRevisionInput.focus();
+                });
+            });
 
             el.btnExportWord.addEventListener('click', exportToWord);
             el.btnPrintPdf.addEventListener('click', exportToPdf);
