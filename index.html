@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#183d36">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>YL 專業會議紀錄｜V4.1</title>
+  <title>YL 專業會議紀錄｜V4.2</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon192.png">
   <link rel="stylesheet" href="app.css">
@@ -15,7 +15,7 @@
     <div class="brand">
       <span class="mark">YL</span>
       <span>會議紀錄</span>
-      <small>V4.1</small>
+      <small>V4.2</small>
     </div>
     <div class="status">
       <span id="local" role="status">準備中</span>
@@ -89,12 +89,12 @@
                   <button type="button" class="kind-pill" data-kind="note">會議筆記</button>
                 </div>
                 <div class="row-compact">
-                  <button id="uploadAudioQuick" type="button" class="link"><i data-i="AudioLines"></i>上傳錄音檔 (MP3)</button>
+                  <button id="uploadAudioQuick" type="button" class="link"><i data-i="AudioLines"></i>上傳錄音檔 (MP3/M4A)</button>
                   <button id="importText" type="button" class="link"><i data-i="FileUp"></i>匯入 TXT</button>
                 </div>
               </div>
 
-              <textarea id="segInput" rows="7" placeholder="直接貼上逐字稿文字，或點上方「上傳錄音檔 (MP3)」自動切割並轉成繁體中文逐字稿。&#10;全部收齊後按「一鍵全自動整理」，自動整理詳盡會議紀錄並歸檔至 Google Drive。"></textarea>
+              <textarea id="segInput" rows="7" placeholder="直接貼上逐字稿文字，或點上方「上傳錄音檔 (MP3/M4A)」匯入手機語音備忘錄或長錄音檔，自動轉成繁體中文逐字稿。&#10;全部收齊後按「一鍵全自動整理」，自動整理詳盡會議紀錄並歸檔至 Google Drive。"></textarea>
 
               <div id="segFeedback" class="feedback-bar" role="status" hidden></div>
 
@@ -196,38 +196,14 @@
               </div>
               <div class="drop" id="drop">
                 <i data-i="CloudUpload"></i>
-                <strong>加入錄音檔 (MP3/WAV/M4A)、照片或文件</strong>
-                <small>支援 70 MB+ 長錄音自動安全切段轉錄</small>
+                <strong>加入錄音檔 (M4A/MP3/WAV)、照片或文件</strong>
+                <small>建議以手機內建「語音備忘錄」錄音（鎖屏／接來電不斷線），錄完直接選檔上傳，支援 70 MB+ 長錄音自動安全切段轉錄</small>
                 <div class="buttons">
                   <button id="files"><i data-i="FolderOpen"></i>選檔</button>
                   <button id="camera"><i data-i="Camera"></i>拍照</button>
                 </div>
               </div>
               <div id="attachments"></div>
-            </article>
-
-            <!-- 現場錄音（選用折疊） -->
-            <article class="rec">
-              <details id="recDetails">
-                <summary class="rec-summary">
-                  <span><i data-i="AudioLines"></i>現場錄音（選用工具）</span>
-                  <small id="recstate">尚未開始</small>
-                </summary>
-                <div class="rec-inner">
-                  <div id="time">00:00:00</div>
-                  <canvas id="wave" width="600" height="78"></canvas>
-                  <div class="buttons">
-                    <button id="record"><i data-i="Mic"></i>開始錄音</button>
-                    <button id="pause" hidden>暫停</button>
-                  </div>
-                  <p>錄音時請保持畫面開啟。長時間會議建議另用手機原生錄音備份。</p>
-                  <details>
-                    <summary>音訊選項</summary>
-                    <label>麥克風<select id="mic"><option value="">系統預設</option></select></label>
-                    <label class="check"><input type="checkbox" id="system">同時收錄分享的系統聲音（支援的桌機）</label>
-                  </details>
-                </div>
-              </details>
             </article>
           </aside>
         </div>

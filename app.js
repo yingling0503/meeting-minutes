@@ -143,7 +143,6 @@ async function init() {
   $('local').textContent = '已存本機';
 
   await loadCurrentMeetingData();
-  await recoverRecordingChunks();
   await renderHome();
   page('home');
 
@@ -257,7 +256,6 @@ on('preview', () => page('output'));
 on('back', () => page('compose'));
 
 async function switchToMeeting(target, destPage = 'source') {
-  if (isRecording()) throw Error('請先結束錄音再切換會議');
   await flushDraftNow();
   await saveChain;
   m = target;
@@ -1023,7 +1021,7 @@ async function transcribeMultipleAssets(audioAssets, { autoOrganizeAfter = true 
     }
   } finally {
     clearInterval(timer);
-    if (!isRecording()) { wake?.release?.(); wake = null; }
+    wake?.release?.(); wake = null;
     activeTranscribeJob = null;
     if ($('transcribeProgressBox')) $('transcribeProgressBox').hidden = true;
     renderAudioAutoPanel();
@@ -1373,7 +1371,7 @@ on('translateExistingBtn', async () => {
     }
   } finally {
     clearInterval(timer);
-    if (!isRecording()) { wake?.release?.(); wake = null; }
+    wake?.release?.(); wake = null;
     activeAutoJob = null;
     $('autoProgressBox').hidden = true;
     renderAutoSummary();
@@ -1642,7 +1640,7 @@ async function runAutoOrganize() {
     }
   } finally {
     clearInterval(timer);
-    if (!isRecording()) { wake?.release?.(); wake = null; }
+    wake?.release?.(); wake = null;
     activeAutoJob = null;
     $('autoProgressBox').hidden = true;
     renderAutoSummary();
@@ -2294,7 +2292,8 @@ async function handleIncomingFiles(files, asTextOnly = false) {
       if (isAudio) addedAudioName = f.name;
     }
     if (addedAudioName) {
-      say(`已加入錄音檔「${addedAudioName}」，點「一鍵自動轉逐字稿」即可自動切割轉錄並整理會議紀錄！`, 6000);
+      say(`已加入錄音檔「${addedAudioName}」，可直接試聽並點「僅轉逐字稿」或「一鍵自動轉逐字稿」！`, 6000);
+      setTimeout(() => $('audioAutoPanel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 120);
     }
   } finally {
     busyIO = false;
@@ -2381,175 +2380,9 @@ async function renderMedia() {
   renderAudioAutoPanel();
 }
 
-// 現場錄音（保留原有 5 秒暫存與中斷復原能力）
-let rec = null, stream = null, display = null, ac = null, meter = null, started = 0, elapsed = 0, recSession = '', seq = 0, recQueue = Promise.resolve(), wake = null;
-const isRecording = () => !!rec;
-
-function paintWave() {
-  const canvas = $('wave');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const samples = new Uint8Array(128);
-  if (meter) meter.getByteTimeDomainData(samples);
-  ctx.clearRect(0, 0, 600, 78);
-  ctx.fillStyle = '#a0d6b2';
-  for (let i = 0; i < 75; i++) {
-    const h = meter ? 4 + Math.min(70, Math.abs(samples[i] - 128) * 3) : 3;
-    ctx.fillRect(i * 8, 39 - h / 2, 4, h);
-  }
-  if (rec) {
-    const s = Math.floor((elapsed + (rec.state === 'recording' ? performance.now() - started : 0)) / 1000);
-    $('time').textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':');
-    requestAnimationFrame(paintWave);
-  }
-}
-
-function releaseRec() {
-  [stream, display].forEach(s => s?.getTracks().forEach(t => t.stop()));
-  stream = display = null; meter = null; ac?.close(); ac = null; wake?.release(); wake = null;
-}
+// 螢幕防休眠（長錄音轉錄與自動整理進行中避免手機鎖屏中斷連線）
+let wake = null;
 async function keepScreenOn() { try { wake = await navigator.wakeLock.request('screen'); } catch {} }
-function stopRecording() {
-  if (rec && rec.state !== 'inactive') {
-    if (rec.state === 'recording') {
-      elapsed += performance.now() - started;
-      try { rec.requestData(); } catch {}
-    }
-    rec.stop();
-    $('record').disabled = true;
-    $('recstate').textContent = '封存完整音檔中…';
-  }
-}
-
-function pickRecordingFormat() {
-  const ua = navigator.userAgent || '';
-  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|Edg|CriOS|FxiOS/i.test(ua);
-  // iOS / Safari 優先原生 audio/mp4，避免誤選 WebM 或空 MIME 造成容器損毀
-  const candidates = (isIOS || isSafari)
-    ? ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm']
-    : ['audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm'];
-  let mime = '';
-  for (const t of candidates) {
-    try { if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(t)) { mime = t; break; } } catch {}
-  }
-  const isMp4 = isIOS || isSafari || mime.includes('mp4') || mime.includes('aac');
-  return { mime, isMp4, isIOS };
-}
-
-async function recoverRecordingChunks() {
-  const keys = await Storage.getAllKeys('chunks');
-  for (const prefix of new Set(keys.map(k => String(k).split(':')[0]))) {
-    if (!confirm('偵測到上次未封存的錄音片段，是否嘗試復原至原會議？')) continue;
-    const parts = keys.filter(k => String(k).startsWith(prefix + ':')).sort();
-    const head = await Storage.get('chunks', parts[0]);
-    const target = head ? await Storage.get('meetings', head.mid) : null;
-    if (!target) continue;
-    await switchToMeeting(target, 'source');
-    const blobs = [];
-    for (const key of parts) blobs.push((await Storage.get('chunks', key)).blob);
-    await attachFile(new Blob(blobs, { type: head.type }), `復原錄音_${prefix.slice(0, 6)}${head.type.includes('mp4') ? '.m4a' : '.webm'}`);
-    if (storageOK) for (const key of parts) await Storage.del('chunks', key);
-  }
-}
-
-on('record', async () => {
-  if (rec) return stopRecording();
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw Error('此瀏覽器不支援網頁錄音，請改用手機內建錄音後匯入');
-  $('record').disabled = true;
-  try {
-    if ($('system').checked) {
-      display = await navigator.mediaDevices.getDisplayMedia({ audio: true, video: true });
-      if (!display.getAudioTracks().length) throw Error('未分享系統聲音，請勾選分享音訊');
-    }
-    stream = await navigator.mediaDevices.getUserMedia({ audio: $('mic').value ? { deviceId: { exact: $('mic').value } } : true });
-    ac = new AudioContext(); await ac.resume();
-    meter = ac.createAnalyser(); meter.fftSize = 256;
-    const src = ac.createMediaStreamSource(stream); src.connect(meter);
-    let audio = stream;
-    if (display) {
-      const mix = ac.createMediaStreamDestination();
-      src.connect(mix); ac.createMediaStreamSource(display).connect(mix);
-      audio = mix.stream; display.getVideoTracks()[0].onended = stopRecording;
-    }
-
-    const fmt = pickRecordingFormat();
-    const recOpts = fmt.mime ? { mimeType: fmt.mime } : {};
-    // 僅對非 MP4（WebM）指定 bitrate；iOS/Safari MP4 沿用系統原生 AAC 設定避免掉幀
-    if (!fmt.isMp4) recOpts.audioBitsPerSecond = 48000;
-    rec = new MediaRecorder(audio, recOpts);
-
-    recSession = Storage.uid(); seq = 0; recQueue = Promise.resolve(); elapsed = 0;
-    const blobs = [], ids = [];
-    const useChunkedStorage = !fmt.isMp4;
-
-    rec.ondataavailable = e => {
-      if (!e.data || !e.data.size) return;
-      blobs.push(e.data);
-      if (useChunkedStorage) {
-        const key = recSession + ':' + String(seq++).padStart(8, '0');
-        ids.push(key);
-        const rawType = (rec?.mimeType || e.data.type || fmt.mime || 'audio/webm').split(';')[0];
-        const info = { blob: e.data, type: rawType, mid: m.id };
-        recQueue = recQueue.then(() => Storage.put('chunks', key, info)).catch(() => {
-          $('recstate').textContent = '暫存失敗，請停止並下載'; stopRecording();
-        });
-      }
-    };
-
-    rec.onstop = async () => {
-      // 先等所有暫存與最終 ondataavailable 寫入完成，再釋放麥克風音軌，確保尾端不截斷
-      await recQueue;
-      const recordedSec = Math.max(1, Math.round(elapsed / 1000));
-      const rawType = String(rec?.mimeType || blobs[0]?.type || fmt.mime || '').split(';')[0].trim().toLowerCase();
-      const finalIsMp4 = fmt.isMp4 || rawType.includes('mp4') || rawType.includes('aac') || rawType.includes('m4a');
-      const finalMime = finalIsMp4 ? 'audio/mp4' : (rawType.startsWith('audio/') ? rawType : 'audio/webm');
-      const blob = new Blob(blobs, { type: finalMime });
-      const name = `現場錄音_${Storage.localToday()}_${recSession.slice(0, 6)}${finalIsMp4 ? '.m4a' : '.webm'}`;
-      releaseRec();
-      try {
-        if (!blob.size) throw Error('錄音無內容，請檢查麥克風權限');
-        await attachFile(blob, name, false, { durationSec: recordedSec });
-        for (const key of ids) await Storage.del('chunks', key);
-        $('recstate').textContent = `已封存（${fmtDur(recordedSec)} · ${fmtSize(blob.size)}），可直接試聽`;
-        say(`錄音已完成（${fmtDur(recordedSec)} · ${fmtSize(blob.size)}），請於上方播放試聽或點轉逐字稿！`, 5500);
-      } catch (e) {
-        if (blob.size) downloadBlob(blob, name);
-        $('recstate').textContent = '請確認已下載音檔'; fail(e);
-      } finally {
-        rec = null; $('record').disabled = false; $('record').classList.remove('live');
-        $('record').innerHTML = icon('Mic') + '開始錄音'; $('pause').hidden = true; renderIcons(); paintWave();
-      }
-    };
-    rec.onerror = () => { say('錄音裝置異常'); stopRecording(); };
-    stream.getAudioTracks()[0].onended = stopRecording;
-
-    // 關鍵修復：iOS/Safari MP4 不可使用 5000ms timeslice（避免拼接多個 moov 造成只解碼前 5 秒），改單一完整封裝；WebM 維持 5 秒防中斷暫存
-    if (useChunkedStorage) rec.start(5000);
-    else rec.start();
-
-    started = performance.now(); keepScreenOn(); paintWave();
-    $('pause').hidden = false; $('pause').textContent = '暫停';
-    $('record').textContent = '結束錄音'; $('record').classList.add('live');
-    $('recstate').textContent = fmt.isMp4 ? '錄音中（iOS 完整封裝模式）' : '錄音中';
-  } catch (e) {
-    releaseRec(); rec = null; throw e;
-  } finally {
-    $('record').disabled = false;
-  }
-});
-
-on('pause', () => {
-  if (rec?.state === 'recording') {
-    elapsed += performance.now() - started; rec.pause(); $('pause').textContent = '繼續'; $('recstate').textContent = '已暫停';
-  } else if (rec?.state === 'paused') {
-    started = performance.now(); rec.resume(); $('pause').textContent = '暫停'; $('recstate').textContent = '錄音中';
-  }
-});
-navigator.mediaDevices?.enumerateDevices?.().then(devs => {
-  devs.filter(d => d.kind === 'audioinput' && d.deviceId).forEach((d, i) => $('mic').add(new Option(d.label || `麥克風 ${i + 1}`, d.deviceId)));
-}).catch(() => {});
-paintWave();
 
 // ===== 5. Google Drive 自動歸檔、跨裝置接續與設定頁（含 Gemini API Key ＋ Google Client ID） =====
 async function refreshCloudStatus() {
@@ -2645,7 +2478,7 @@ on('homeFetchCloud', async () => {
     const row = document.createElement('div');
     row.className = 'entry';
     row.innerHTML =
-      `<div><strong>${esc(item.appProperties?.label || item.name)}</strong> <span class="badge neutral">${item.isV2 ? 'V4.1' : 'Alpha1 舊備份'}</span><br>
+      `<div><strong>${esc(item.appProperties?.label || item.name)}</strong> <span class="badge neutral">${item.isV2 ? 'V4.2' : 'Alpha1 舊備份'}</span><br>
        <small>最後更新：${esc(new Date(item.modifiedTime).toLocaleString('zh-TW'))}</small></div>
        <div class="buttons">
          <button class="primary sm pull-same">接續此會議</button>
@@ -2659,7 +2492,7 @@ on('homeFetchCloud', async () => {
 on('closeRemote', () => { $('remotePanel').hidden = true; });
 
 async function pullRemoteMeeting(item, asCopy) {
-  if (isRecording() || busyIO) throw Error('請稍候再讀取雲端資料');
+  if (busyIO) throw Error('請稍候再讀取雲端資料');
   busyIO = true;
   try {
     say('正在下載雲端會議資料…');
@@ -2921,7 +2754,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('beforeunload', e => {
   flushDraftNow();
-  if (isRecording() || busyIO || activeAutoJob || activeTranscribeJob || !storageOK) {
+  if (busyIO || activeAutoJob || activeTranscribeJob || !storageOK) {
     e.preventDefault();
     e.returnValue = '';
   }
