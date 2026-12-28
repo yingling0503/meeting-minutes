@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#183d36">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>YL 專業會議紀錄｜V4.0</title>
+  <title>YL 專業會議紀錄｜V4.1</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon192.png">
   <link rel="stylesheet" href="app.css">
@@ -15,7 +15,7 @@
     <div class="brand">
       <span class="mark">YL</span>
       <span>會議紀錄</span>
-      <small>V4.0</small>
+      <small>V4.1</small>
     </div>
     <div class="status">
       <span id="local" role="status">準備中</span>
@@ -415,10 +415,12 @@
               <div class="stack">
                 <button id="word" class="primary"><i data-i="FileText"></i>產生並下載 Word (.docx)</button>
                 <button id="pdf" class="secondary"><i data-i="FileDown"></i>產生並下載 PDF (.pdf)</button>
+                <button id="shareLineBtn" class="line-btn"><i data-i="ExternalLink"></i>LINE 分享（文字／雲端連結）</button>
                 <button id="copy"><i data-i="Copy"></i>複製純文字全文</button>
                 <button id="print">系統列印</button>
               </div>
               <div id="generated"></div>
+              <p class="hint">iOS 傳送 PDF／Word 至 LINE：匯出後點「匯出／系統分享檔案」→ 選「儲存到檔案」再於 LINE 轉傳；或直接點上方「LINE 分享」立即傳送會議重點與 Drive 連結。</p>
               <p class="hint">檔名自動採 YYYYMMDD_會議名稱（同檔名自動加版次）。匯出後會自動納入本場 Google Drive 歸檔。</p>
             </article>
 

@@ -9,6 +9,14 @@ const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const icon = name => `<i data-i="${name}"></i>`;
 const renderIcons = () => document.querySelectorAll('[data-i]').forEach(e => { e.outerHTML = art[e.dataset.i] || ''; });
 const fmtSize = n => n < 1048576 ? Math.ceil(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+const fmtDur = sec => {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (!s) return '';
+  const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+  return hh > 0
+    ? `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}（${s} 秒）`
+    : `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}（${s} 秒）`;
+};
 const fmtTime = ts => ts ? new Date(ts).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 
 function on(id, fn) {
@@ -67,6 +75,7 @@ let showDeletedSegs = false;
 let expandedSegIds = new Set();
 let editingSegId = null;
 let mediaUrls = [];
+let mediaUrlByAssetId = new Map();
 let mediaRenderId = 0;
 
 // 背景全自動整理與錄音轉錄狀態（依 meetingId 隔離，支援送出 A 立刻開 B）
@@ -729,17 +738,40 @@ function renderAudioAutoPanel() {
 
     const item = document.createElement('div');
     item.className = 'audio-job-item';
+    const durText = a.durationSec ? `時長：${fmtDur(a.durationSec)} · ` : '';
+    const mimeText = AudioSplitter.normalizeAudioMime(a, a.name);
     item.innerHTML =
       `<div class="audio-job-head">
          <strong>${esc(a.name)}</strong>
          ${statusBadge}
        </div>
-       <div class="audio-job-meta">大小：${esc(fmtSize(a.size))} · 轉錄模型：${esc(opt.transcribeModel || GeminiEngine.DEFAULT_TRANSCRIBE_MODEL)} → 整理模型：${esc(opt.geminiModel || GeminiEngine.DEFAULT_MODEL)}</div>
+       <div class="audio-job-meta">${esc(durText)}大小：${esc(fmtSize(a.size))} · 格式：${esc(mimeText)} · 轉錄：${esc(opt.transcribeModel || GeminiEngine.DEFAULT_TRANSCRIBE_MODEL)} → 整理：${esc(opt.geminiModel || GeminiEngine.DEFAULT_MODEL)}</div>
+       <div class="audio-player-slot"></div>
        <div class="buttons">
          <button type="button" class="primary sm run-full" ${isBusy ? 'disabled' : ''}>${icon('Sparkles')}${isBusy ? '轉錄進行中…' : esc(primaryLabel)}</button>
          ${!isDone ? `<button type="button" class="secondary sm run-only" ${isBusy ? 'disabled' : ''}>${isPartial ? `僅續轉剩餘 ${remain} 段` : '僅轉逐字稿'}</button>` : ''}
          ${isDone ? `<button type="button" class="sm rerun-all" ${isBusy ? 'disabled' : ''}>重新轉錄</button>` : ''}
        </div>`;
+
+    // 直接在轉錄卡片內嵌播放試聽器，讓使用者錄完立刻試聽並核對實際秒數（確認無截斷）
+    const blobUrl = mediaUrlByAssetId.get(a.id);
+    if (blobUrl) {
+      const player = document.createElement('audio');
+      player.className = 'audio-inline-player';
+      player.src = blobUrl;
+      player.controls = true;
+      player.preload = a.size > 20 * 1024 * 1024 ? 'none' : 'metadata';
+      player.onloadedmetadata = () => {
+        if (Number.isFinite(player.duration) && player.duration > 0 && !a.durationSec) {
+          a.durationSec = Math.round(player.duration);
+          const metaEl = item.querySelector('.audio-job-meta');
+          if (metaEl && !metaEl.textContent.includes('時長：')) {
+            metaEl.textContent = `時長：${fmtDur(a.durationSec)} · ` + metaEl.textContent;
+          }
+        }
+      };
+      item.querySelector('.audio-player-slot').append(player);
+    }
 
     item.querySelector('.run-full').onclick = async () => {
       try {
@@ -904,6 +936,7 @@ async function transcribeMultipleAssets(audioAssets, { autoOrganizeAfter = true 
           mimeType: ch.mimeType,
           chunkIndex: ch.index,
           chunkTotal: totalChunks,
+          durationSec: totalChunks === 1 ? (asset.durationSec || 0) : 0,
           terms: opt.terms,
           prevTailContext,
           useFilesApi: !!ch.useFilesApi,
@@ -2130,11 +2163,50 @@ async function copyTextSafe(text) {
   ta.remove();
 }
 
+// (A) LINE 分享（文字重點／Google Drive 雲端歸檔連結）— 直接喚起 iPhone / Android 原生 LINE App
+async function shareToLine(exportedFileName = '') {
+  const receipt = await Storage.get('receipts', m.id);
+  const titleLine = `【${displayTitle(m)}】${m.date ? ' (' + m.date + ')' : ''}`;
+  const rawBody = currentBody().trim();
+  const excerpt = rawBody.length > 520 ? rawBody.slice(0, 520).trimEnd() + '…\n（完整詳盡內容請見檔案或雲端連結）' : rawBody;
+  const parts = [titleLine];
+  if (exportedFileName) parts.push(`檔案：${exportedFileName}`);
+  if (excerpt) parts.push('', excerpt);
+  if (receipt?.dest) {
+    parts.push('', `Google Drive 歸檔資料夾：https://drive.google.com/drive/folders/${encodeURIComponent(receipt.dest)}`);
+  }
+  const msg = parts.join('\n').trim();
+  if (!msg) return say('尚無會議內容可分享至 LINE');
+  const lineUrl = 'https://line.me/R/share?text=' + encodeURIComponent(msg);
+  // iOS 桌面 PWA standalone 模式下使用 location.href 最能穩定喚起原生 LINE App
+  if (window.navigator?.standalone) {
+    window.location.href = lineUrl;
+  } else {
+    window.open(lineUrl, '_blank', 'noopener');
+  }
+}
+
+// (B) 匯出／系統分享檔案 — 嚴格僅傳 { files: [f] }，絕不混入 text 或 title（符合 iOS Safari Web Share 規範）
 async function shareAsset(a) {
   const data = await Storage.get('files', a.id);
-  const f = new File([data], a.name, { type: data.type });
-  if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] });
-  else downloadBlob(data, a.name);
+  if (!data) throw Error('找不到本機檔案');
+  const lower = String(a.name || '').toLowerCase();
+  const safeMime = lower.endsWith('.pdf')
+    ? 'application/pdf'
+    : lower.endsWith('.docx')
+      ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      : (data.type || a.type || 'application/octet-stream');
+  const f = new File([data], a.name, { type: safeMime });
+  if (navigator.canShare?.({ files: [f] })) {
+    try {
+      await navigator.share({ files: [f] });
+    } catch (err) {
+      if (err?.name !== 'AbortError') throw err;
+    }
+  } else {
+    downloadBlob(data, a.name);
+    say('此環境不支援系統分享檔案，已直接下載至本機');
+  }
 }
 
 async function exportDoc(isWord) {
@@ -2154,9 +2226,17 @@ async function exportDoc(isWord) {
     keepVersion();
     const asset = await attachFile(blob, name, true);
     downloadBlob(blob, name);
-    $('generated').innerHTML = `<div class="feedback-bar">已匯出：${esc(name)}</div><div class="buttons"><button id="again" class="sm">再次下載</button><button id="send" class="sm">分享／LINE</button></div>`;
+    $('generated').innerHTML =
+      `<div class="feedback-bar">已匯出：${esc(name)}</div>
+       <div class="buttons">
+         <button id="sendLine" class="line-btn sm">LINE 分享（文字／雲端連結）</button>
+         <button id="sendFile" class="secondary sm">匯出／系統分享檔案</button>
+         <button id="again" class="sm">再次下載</button>
+       </div>
+       <p class="hint" style="margin-top:6px">iOS 傳送 PDF／Word 至 LINE：點「匯出／系統分享檔案」→ 選「儲存到檔案」後即可從 LINE 傳送。</p>`;
+    on('sendLine', () => shareToLine(name));
+    on('sendFile', () => shareAsset(asset));
     on('again', () => downloadBlob(blob, name));
-    on('send', () => shareAsset(asset));
     say(`已產生 ${name}`);
   } finally {
     busyIO = false;
@@ -2166,12 +2246,13 @@ async function exportDoc(isWord) {
 
 on('word', () => exportDoc(true));
 on('pdf', () => exportDoc(false));
+on('shareLineBtn', () => shareToLine());
 on('print', () => window.print());
 on('copy', async () => { await copyTextSafe($('paper').innerText); say('已複製正式文件純文字'); });
 
 // ===== 附件、匯入 TXT 與現場錄音 =====
-async function attachFile(blob, name, isOutput = false) {
-  const a = { id: Storage.uid(), name, type: blob.type || 'application/octet-stream', size: blob.size, output: isOutput };
+async function attachFile(blob, name, isOutput = false, extra = {}) {
+  const a = { id: Storage.uid(), name, type: blob.type || 'application/octet-stream', size: blob.size, output: isOutput, ...extra };
   await Storage.put('files', a.id, blob);
   m.assets.push(a);
   m.audioCount = m.assets.filter(x => !x.output && /^(audio|video)\//.test(x.type || '')).length;
@@ -2235,6 +2316,7 @@ async function renderMedia() {
   const id = ++mediaRenderId;
   for (const u of mediaUrls) URL.revokeObjectURL(u);
   mediaUrls = [];
+  mediaUrlByAssetId.clear();
   for (const k of ['attachments', 'playback', 'photos']) $(k).replaceChildren();
 
   const srcAssets = (m.assets || []).filter(a => !a.output);
@@ -2243,7 +2325,8 @@ async function renderMedia() {
   for (const a of (m.assets || [])) {
     const row = document.createElement('div');
     row.className = 'item';
-    row.innerHTML = `<strong>${esc(a.name)}</strong><br><small>${a.output ? '匯出存檔 · ' : ''}${fmtSize(a.size)}</small><div class="buttons"><button class="sm">下載</button><button class="sm">分享</button><button class="sm">移出</button></div>`;
+    const durBadge = a.durationSec ? ` · ${fmtDur(a.durationSec)}` : '';
+    row.innerHTML = `<strong>${esc(a.name)}</strong><br><small>${a.output ? '匯出存檔 · ' : ''}${fmtSize(a.size)}${esc(durBadge)}</small><div class="buttons"><button class="sm">下載</button><button class="sm">系統分享</button><button class="sm">移出</button></div>`;
     const [dl, sh, rm] = row.querySelectorAll('button');
     dl.onclick = async () => downloadBlob(await Storage.get('files', a.id), a.name);
     sh.onclick = () => shareAsset(a).catch(fail);
@@ -2262,6 +2345,7 @@ async function renderMedia() {
     if (!blob) continue;
     const u = URL.createObjectURL(blob);
     mediaUrls.push(u);
+    mediaUrlByAssetId.set(a.id, u);
 
     if (a.type.startsWith('image/')) {
       const img = new Image();
@@ -2327,9 +2411,30 @@ function releaseRec() {
 async function keepScreenOn() { try { wake = await navigator.wakeLock.request('screen'); } catch {} }
 function stopRecording() {
   if (rec && rec.state !== 'inactive') {
-    if (rec.state === 'recording') elapsed += performance.now() - started;
-    rec.stop(); $('record').disabled = true; $('recstate').textContent = '封存中';
+    if (rec.state === 'recording') {
+      elapsed += performance.now() - started;
+      try { rec.requestData(); } catch {}
+    }
+    rec.stop();
+    $('record').disabled = true;
+    $('recstate').textContent = '封存完整音檔中…';
   }
+}
+
+function pickRecordingFormat() {
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|Edg|CriOS|FxiOS/i.test(ua);
+  // iOS / Safari 優先原生 audio/mp4，避免誤選 WebM 或空 MIME 造成容器損毀
+  const candidates = (isIOS || isSafari)
+    ? ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm']
+    : ['audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm'];
+  let mime = '';
+  for (const t of candidates) {
+    try { if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(t)) { mime = t; break; } } catch {}
+  }
+  const isMp4 = isIOS || isSafari || mime.includes('mp4') || mime.includes('aac');
+  return { mime, isMp4, isIOS };
 }
 
 async function recoverRecordingChunks() {
@@ -2367,30 +2472,47 @@ on('record', async () => {
       src.connect(mix); ac.createMediaStreamSource(display).connect(mix);
       audio = mix.stream; display.getVideoTracks()[0].onended = stopRecording;
     }
-    const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t));
-    rec = new MediaRecorder(audio, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 48000 });
+
+    const fmt = pickRecordingFormat();
+    const recOpts = fmt.mime ? { mimeType: fmt.mime } : {};
+    // 僅對非 MP4（WebM）指定 bitrate；iOS/Safari MP4 沿用系統原生 AAC 設定避免掉幀
+    if (!fmt.isMp4) recOpts.audioBitsPerSecond = 48000;
+    rec = new MediaRecorder(audio, recOpts);
+
     recSession = Storage.uid(); seq = 0; recQueue = Promise.resolve(); elapsed = 0;
     const blobs = [], ids = [];
+    const useChunkedStorage = !fmt.isMp4;
+
     rec.ondataavailable = e => {
-      if (!e.data.size) return;
+      if (!e.data || !e.data.size) return;
       blobs.push(e.data);
-      const key = recSession + ':' + String(seq++).padStart(8, '0');
-      ids.push(key);
-      const info = { blob: e.data, type: rec.mimeType.split(';')[0], mid: m.id };
-      recQueue = recQueue.then(() => Storage.put('chunks', key, info)).catch(() => {
-        $('recstate').textContent = '暫存失敗，請停止並下載'; stopRecording();
-      });
+      if (useChunkedStorage) {
+        const key = recSession + ':' + String(seq++).padStart(8, '0');
+        ids.push(key);
+        const rawType = (rec?.mimeType || e.data.type || fmt.mime || 'audio/webm').split(';')[0];
+        const info = { blob: e.data, type: rawType, mid: m.id };
+        recQueue = recQueue.then(() => Storage.put('chunks', key, info)).catch(() => {
+          $('recstate').textContent = '暫存失敗，請停止並下載'; stopRecording();
+        });
+      }
     };
+
     rec.onstop = async () => {
-      releaseRec(); await recQueue;
-      const type = rec.mimeType.split(';')[0] || blobs[0]?.type || 'audio/webm';
-      const blob = new Blob(blobs, { type });
-      const name = `現場錄音_${Storage.localToday()}_${recSession.slice(0, 6)}${type.includes('mp4') ? '.m4a' : '.webm'}`;
+      // 先等所有暫存與最終 ondataavailable 寫入完成，再釋放麥克風音軌，確保尾端不截斷
+      await recQueue;
+      const recordedSec = Math.max(1, Math.round(elapsed / 1000));
+      const rawType = String(rec?.mimeType || blobs[0]?.type || fmt.mime || '').split(';')[0].trim().toLowerCase();
+      const finalIsMp4 = fmt.isMp4 || rawType.includes('mp4') || rawType.includes('aac') || rawType.includes('m4a');
+      const finalMime = finalIsMp4 ? 'audio/mp4' : (rawType.startsWith('audio/') ? rawType : 'audio/webm');
+      const blob = new Blob(blobs, { type: finalMime });
+      const name = `現場錄音_${Storage.localToday()}_${recSession.slice(0, 6)}${finalIsMp4 ? '.m4a' : '.webm'}`;
+      releaseRec();
       try {
-        if (!blob.size) throw Error('錄音無內容，請檢查麥克風');
-        await attachFile(blob, name);
+        if (!blob.size) throw Error('錄音無內容，請檢查麥克風權限');
+        await attachFile(blob, name, false, { durationSec: recordedSec });
         for (const key of ids) await Storage.del('chunks', key);
-        $('recstate').textContent = '已存本機，可試聽'; say('錄音已加入附件');
+        $('recstate').textContent = `已封存（${fmtDur(recordedSec)} · ${fmtSize(blob.size)}），可直接試聽`;
+        say(`錄音已完成（${fmtDur(recordedSec)} · ${fmtSize(blob.size)}），請於上方播放試聽或點轉逐字稿！`, 5500);
       } catch (e) {
         if (blob.size) downloadBlob(blob, name);
         $('recstate').textContent = '請確認已下載音檔'; fail(e);
@@ -2401,9 +2523,15 @@ on('record', async () => {
     };
     rec.onerror = () => { say('錄音裝置異常'); stopRecording(); };
     stream.getAudioTracks()[0].onended = stopRecording;
-    rec.start(5000); started = performance.now(); keepScreenOn(); paintWave();
+
+    // 關鍵修復：iOS/Safari MP4 不可使用 5000ms timeslice（避免拼接多個 moov 造成只解碼前 5 秒），改單一完整封裝；WebM 維持 5 秒防中斷暫存
+    if (useChunkedStorage) rec.start(5000);
+    else rec.start();
+
+    started = performance.now(); keepScreenOn(); paintWave();
     $('pause').hidden = false; $('pause').textContent = '暫停';
-    $('record').textContent = '結束錄音'; $('record').classList.add('live'); $('recstate').textContent = '錄音中';
+    $('record').textContent = '結束錄音'; $('record').classList.add('live');
+    $('recstate').textContent = fmt.isMp4 ? '錄音中（iOS 完整封裝模式）' : '錄音中';
   } catch (e) {
     releaseRec(); rec = null; throw e;
   } finally {
@@ -2517,7 +2645,7 @@ on('homeFetchCloud', async () => {
     const row = document.createElement('div');
     row.className = 'entry';
     row.innerHTML =
-      `<div><strong>${esc(item.appProperties?.label || item.name)}</strong> <span class="badge neutral">${item.isV2 ? 'V4.0' : 'Alpha1 舊備份'}</span><br>
+      `<div><strong>${esc(item.appProperties?.label || item.name)}</strong> <span class="badge neutral">${item.isV2 ? 'V4.1' : 'Alpha1 舊備份'}</span><br>
        <small>最後更新：${esc(new Date(item.modifiedTime).toLocaleString('zh-TW'))}</small></div>
        <div class="buttons">
          <button class="primary sm pull-same">接續此會議</button>

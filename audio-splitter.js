@@ -151,12 +151,14 @@ const AudioSplitter = (() => {
     const n = String(name || blob?.name || '').toLowerCase();
     if (n.endsWith('.mp3')) return 'audio/mpeg';
     if (n.endsWith('.wav')) return 'audio/wav';
-    if (n.endsWith('.m4a')) return 'audio/mp4';
+    if (n.endsWith('.m4a') || n.endsWith('.mp4')) return 'audio/mp4';
     if (n.endsWith('.aac')) return 'audio/aac';
     if (n.endsWith('.ogg')) return 'audio/ogg';
     if (n.endsWith('.flac')) return 'audio/flac';
     if (n.endsWith('.webm')) return 'audio/webm';
     const t = String(blob?.type || '').split(';')[0].trim().toLowerCase();
+    if (t === 'video/mp4' || t === 'audio/x-m4a' || t === 'audio/m4a') return 'audio/mp4';
+    if (t === 'video/webm') return 'audio/webm';
     return t && t.startsWith('audio/') ? t : 'audio/mpeg';
   }
 

@@ -3,6 +3,8 @@
 // 規範：微軟正黑體 14 pt、黑字、單行間距、A4 直式四邊 2 公分、頁尾置中頁碼、支援「一、」「1」「1-1」層級、確保正常分頁不產生空白頁。
 
 const EXPORT_SOURCE_TAG_RE = /[ \t]*(?:\[(?:來源[：:\s]*)?S\d{1,3}(?:-續\d+)?(?:[\s,，、;/~～\-]+S\d{1,3}(?:-續\d+)?)*\]|【(?:來源[：:\s]*)?S\d{1,3}(?:-續\d+)?(?:[\s,，、;/~～\-]+S\d{1,3}(?:-續\d+)?)*】|[（(](?:來源[：:\s]*)?S\d{1,3}(?:-續\d+)?(?:[\s,，、;/~～\-]+S\d{1,3}(?:-續\d+)?)*[）)])/gi;
+const EXPORT_AI_TAG_RE = /[ \t]*(?:[（(【\[]\s*(?:口述未驗證|口述未驗證資訊|會中口述但未驗證|未經驗證|未驗證資訊|口述待查證)\s*[）)】\]])/g;
+const EXPORT_HEADING_HINT_RE = /^((?:[一二三四五六七八九十百]+|[壹貳參肆伍陸柒捌玖拾]+)、[^（(\n]+?)[ \t]*[（(][^）)\n]*(?:含生效前提|逐項保留|完整交代|清楚標示|先講結論|如實呈報|純文字管線表格|未明確交代者填|關鍵背景|各方立場|前提條件|核心決議|四個層面)[^）)\n]*[）)]\s*$/gm;
 const EXPORT_SOURCE_COL_RE = /^(?:來源段號|來源段落|段落編號|段號|出處段號|來源出處)$/;
 const COPYRIGHT_FOOTER = '2026 YL AI Studio  Copy Right';
 
@@ -12,6 +14,8 @@ function sanitizeExportText(text) {
     .replace(/[\u200B\u200C\u200D\uFEFF]/g, '')
     .replace(/\u00A0/g, ' ')
     .replace(EXPORT_SOURCE_TAG_RE, '')
+    .replace(EXPORT_AI_TAG_RE, '')
+    .replace(EXPORT_HEADING_HINT_RE, '$1')
     .replace(/[ \t]+([。，、；：！？）」』】])/g, '$1');
 }
 
