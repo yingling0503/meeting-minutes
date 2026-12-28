@@ -59,6 +59,7 @@ let opt = {
   terms: '',
   auto: true,
   autoArchive: true,
+  autoCleanArchived: 'on_restart',
   backupMedia: true,
   backupMemo: true
 };
@@ -126,6 +127,9 @@ async function init() {
   }
   if (upgradedModels) await Storage.put('config', 'options', opt).catch(() => {});
 
+  // 啟動時自動清理已完整歸檔至 Google Drive 的本機會議與錄音檔（釋放手機空間，雲端完整保留）
+  const purged = await runAutoPurgeArchivedOnBoot();
+
   const lastId = await Storage.get('config', 'last');
   const existing = lastId ? await Storage.get('meetings', lastId) : null;
   if (existing) {
@@ -136,6 +140,7 @@ async function init() {
       allM.sort((a, b) => (b.updated || 0) - (a.updated || 0));
       m = allM[0];
     } else {
+      m = Storage.createMeeting();
       await Storage.saveMeeting(m);
     }
   }
@@ -148,6 +153,9 @@ async function init() {
 
   if (mig.migrated > 0) {
     say(`已自動完成 ${mig.migrated} 場舊版會議無損升級（已保留升級前快照）`, 6000);
+  } else if (purged.count > 0) {
+    const freedText = purged.freedBytes > 0 ? `（釋放 ${fmtSize(purged.freedBytes)}）` : '';
+    say(`已自動清理 ${purged.count} 場已歸檔至雲端的本機會議${freedText}，雲端檔案完整保留，隨時可由「讀取雲端會議」叫回`, 7000);
   }
 
   if (location.protocol === 'https:' || location.hostname === 'localhost') {
@@ -276,7 +284,107 @@ on('homeNewBtn', createAndOpenNewMeeting);
 on('quickNewMeeting', createAndOpenNewMeeting);
 on('homeResumeBtn', () => page('source'));
 
-// ===== 1. 會議首頁 =====
+// ===== 1. 會議首頁與本機已歸檔自動清理 =====
+async function runAutoPurgeArchivedOnBoot() {
+  const policy = opt.autoCleanArchived || 'on_restart';
+  if (policy === 'manual') return { count: 0, freedBytes: 0 };
+
+  const allMeetings = await Storage.getAll('meetings');
+  let count = 0;
+  let freedBytes = 0;
+  const purgedIds = new Set();
+
+  for (const x of allMeetings) {
+    if (!x || !x.id) continue;
+    const receipt = await Storage.get('receipts', x.id);
+    if (!receipt) continue;
+    const segs = await Storage.getSegments(x.id, false);
+    if (!Storage.shouldAutoPurge(x, receipt, segs, policy, opt)) continue;
+    try {
+      const res = await Storage.deleteMeetingLocal(x.id);
+      count++;
+      freedBytes += res.freedBytes || 0;
+      purgedIds.add(x.id);
+    } catch (e) {
+      console.error('Auto purge meeting failed:', x.id, e);
+    }
+  }
+
+  if (purgedIds.size) {
+    const lastId = await Storage.get('config', 'last');
+    if (lastId && purgedIds.has(lastId)) {
+      await Storage.del('config', 'last').catch(() => {});
+    }
+  }
+  return { count, freedBytes };
+}
+
+async function ensureActiveMeetingValid() {
+  const stillThere = m?.id ? await Storage.get('meetings', m.id) : null;
+  if (stillThere) {
+    m = stillThere;
+    return;
+  }
+  const rest = (await Storage.getAll('meetings')).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  if (rest.length) {
+    m = rest[0];
+    await Storage.put('config', 'last', m.id);
+  } else {
+    m = Storage.createMeeting({ recorder: m?.recorder || '' });
+    await Storage.saveMeeting(m);
+  }
+  await loadCurrentMeetingData();
+}
+
+async function removeMeetingFromLocal(target, archivedSafe) {
+  if (activeAutoJob?.meetingId === target.id || activeTranscribeJob?.meetingId === target.id) {
+    throw Error('此場會議正在執行轉錄或自動整理，請先停止後再移出本機');
+  }
+  const bytes = (target.assets || []).reduce((sum, a) => sum + (Number(a?.size) || 0), 0);
+  const sizeHint = bytes > 0 ? `約釋放 ${fmtSize(bytes)}` : '釋放本機紀錄';
+  const title = displayTitle(target);
+  const msg = archivedSafe
+    ? `「${title}」已完整歸檔至 Google Drive，確定移出本機以${sizeHint}？\n（雲端檔案完整保留，隨時可由「讀取雲端會議」叫回）`
+    : `⚠ 警告：「${title}」尚未完成雲端歸檔（或仍有未同步修改），移出本機將永久刪除此場本機會議與錄音檔！確定刪除嗎？`;
+  if (!confirm(msg)) return;
+
+  const res = await Storage.deleteMeetingLocal(target.id);
+  await ensureActiveMeetingValid();
+  await renderHome();
+  say(`已移出本機「${title}」${res.freedBytes > 0 ? `（釋放 ${fmtSize(res.freedBytes)}）` : ''}`, 5000);
+}
+
+async function purgeAllArchivedNow() {
+  const allMeetings = await Storage.getAll('meetings');
+  const candidates = [];
+  for (const x of allMeetings) {
+    if (!x || !x.id) continue;
+    if (activeAutoJob?.meetingId === x.id || activeTranscribeJob?.meetingId === x.id) continue;
+    const receipt = await Storage.get('receipts', x.id);
+    if (!receipt) continue;
+    const segs = await Storage.getSegments(x.id, false);
+    if (Storage.isSafelyArchived(x, receipt, segs, opt)) {
+      const bytes = (x.assets || []).reduce((sum, a) => sum + (Number(a?.size) || 0), 0);
+      candidates.push({ meeting: x, bytes });
+    }
+  }
+  if (!candidates.length) return say('目前沒有已完整歸檔至雲端的可清理會議');
+
+  const totalBytes = candidates.reduce((s, c) => s + c.bytes, 0);
+  const sizeHint = totalBytes > 0 ? `（約釋放 ${fmtSize(totalBytes)}）` : '';
+  if (!confirm(`確定清理 ${candidates.length} 場已完整歸檔至 Google Drive 的本機會議${sizeHint}？\n雲端檔案完全不受影響，隨時可由「讀取雲端會議」叫回。`)) return;
+
+  let freed = 0;
+  for (const c of candidates) {
+    const res = await Storage.deleteMeetingLocal(c.meeting.id);
+    freed += res.freedBytes || 0;
+  }
+  await ensureActiveMeetingValid();
+  await renderHome();
+  say(`已清理 ${candidates.length} 場已歸檔本機會議${freed > 0 ? `（釋放 ${fmtSize(freed)}）` : ''}，手機空間已釋放！`, 6000);
+}
+on('homePurgeArchivedBtn', purgeAllArchivedNow);
+
 async function computeMeetingProgress(x, receipt) {
   const hasOutput = (x.assets || []).some(a => a.output);
   const hasDoc = Object.values(x.docs || {}).some(v => String(v || '').trim());
@@ -306,12 +414,22 @@ async function renderHome() {
   const host = $('homeList');
   host.replaceChildren();
   let shown = 0;
+  let archivedCount = 0;
+  let archivedBytes = 0;
 
   for (const x of allMeetings) {
+    const receipt = await Storage.get('receipts', x.id);
+    const segs = await Storage.getSegments(x.id, false);
+    const archivedSafe = Storage.isSafelyArchived(x, receipt, segs, opt);
+    const assetBytes = (x.assets || []).reduce((sum, a) => sum + (Number(a?.size) || 0), 0);
+    if (archivedSafe) {
+      archivedCount++;
+      archivedBytes += assetBytes;
+    }
+
     const searchable = [x.title, x.tempTitle, x.date, x.attendees, x.location].join(' ').toLowerCase();
     if (q && !searchable.includes(q)) continue;
     shown++;
-    const receipt = await Storage.get('receipts', x.id);
     const info = await computeMeetingProgress(x, receipt);
     const audioCnt = (x.assets || []).filter(a => !a.output && /^(audio|video)\//.test(a.type || '')).length;
     const isCurrent = x.id === m.id;
@@ -324,7 +442,7 @@ async function renderHome() {
         <div class="meeting-card-meta">
           <span>${esc(x.date || '')}${x.timezone ? ' · ' + esc(x.timezone.split(' ')[0]) : ''}</span>
           <span>${info.segCount} 段文字（${info.segChars.toLocaleString()} 字）</span>
-          ${audioCnt ? `<span>${audioCnt} 份錄音</span>` : ''}
+          ${audioCnt ? `<span>${audioCnt} 份錄音${assetBytes ? ' · ' + esc(fmtSize(assetBytes)) : ''}</span>` : (assetBytes ? `<span>附件 ${esc(fmtSize(assetBytes))}</span>` : '')}
           <span>更新 ${esc(fmtTime(x.updated))}</span>
         </div>
         <div class="meeting-card-badges">
@@ -333,10 +451,20 @@ async function renderHome() {
         </div>
       </div>
       <div class="buttons">
-        <button class="${isCurrent ? 'secondary' : 'primary'} sm">${isCurrent ? '繼續編輯' : '開啟'}</button>
+        <button class="${isCurrent ? 'secondary' : 'primary'} sm open-btn">${isCurrent ? '繼續編輯' : '開啟'}</button>
+        <button class="sm remove-local-btn" title="${archivedSafe ? '移出本機釋放空間（保留雲端）' : '刪除本機草稿'}">移出本機</button>
       </div>`;
-    card.querySelector('button').onclick = () => switchToMeeting(x, 'source').catch(fail);
+    card.querySelector('.open-btn').onclick = () => switchToMeeting(x, 'source').catch(fail);
+    card.querySelector('.remove-local-btn').onclick = () => removeMeetingFromLocal(x, archivedSafe).catch(fail);
     host.append(card);
+  }
+
+  const purgeBtn = $('homePurgeArchivedBtn');
+  if (purgeBtn) {
+    purgeBtn.hidden = archivedCount === 0;
+    if (archivedCount > 0) {
+      purgeBtn.textContent = `清理已歸檔本機檔（${archivedCount} 場${archivedBytes ? ' · ' + fmtSize(archivedBytes) : ''}）`;
+    }
   }
 
   if (!shown) {
@@ -2478,7 +2606,7 @@ on('homeFetchCloud', async () => {
     const row = document.createElement('div');
     row.className = 'entry';
     row.innerHTML =
-      `<div><strong>${esc(item.appProperties?.label || item.name)}</strong> <span class="badge neutral">${item.isV2 ? 'V4.2' : 'Alpha1 舊備份'}</span><br>
+      `<div><strong>${esc(item.appProperties?.label || item.name)}</strong> <span class="badge neutral">${item.isV2 ? 'V4.3' : 'Alpha1 舊備份'}</span><br>
        <small>最後更新：${esc(new Date(item.modifiedTime).toLocaleString('zh-TW'))}</small></div>
        <div class="buttons">
          <button class="primary sm pull-same">接續此會議</button>
@@ -2629,6 +2757,13 @@ async function openSettings(focusKey = false) {
      <label>Google Drive 根資料夾名稱<input id="optRoot"></label>
      <label class="check"><input type="checkbox" id="optAutoArchive"><span>整理完成後自動產出 Word／PDF 並歸檔至該場 Drive 資料夾</span></label>
      <label class="check"><input type="checkbox" id="optAuto"><span>連結後自動增量同步本機會議</span></label>
+     <label>已雲端歸檔會議之本機自動清理（釋放手機空間，絕不刪雲端）
+       <select id="optAutoClean">
+         <option value="on_restart">每次重新開啟 App 自動清理（推薦）</option>
+         <option value="next_day">隔天（跨日）自動清理</option>
+         <option value="manual">僅手動清理（不自動刪除）</option>
+       </select>
+     </label>
      <label class="check"><input type="checkbox" id="optMedia"><span>同步原始錄音與影音附件至私人 Drive</span></label>
      <label class="check"><input type="checkbox" id="optMemo"><span>同步私人備註至私人 Drive（仍嚴格排除於 Gemini 與正式檔）</span></label>
      <div class="buttons" style="margin-top:10px">
@@ -2646,6 +2781,7 @@ async function openSettings(focusKey = false) {
   $('optRoot').value = opt.root || 'AI會議錄音與歸檔';
   $('optAutoArchive').checked = opt.autoArchive !== false;
   $('optAuto').checked = opt.auto !== false;
+  $('optAutoClean').value = opt.autoCleanArchived || 'on_restart';
   $('optMedia').checked = opt.backupMedia !== false;
   $('optMemo').checked = opt.backupMemo !== false;
 
@@ -2694,6 +2830,7 @@ async function openSettings(focusKey = false) {
       terms: $('optTerms').value,
       autoArchive: $('optAutoArchive').checked,
       auto: $('optAuto').checked,
+      autoCleanArchived: $('optAutoClean').value || 'on_restart',
       backupMedia: $('optMedia').checked,
       backupMemo: $('optMemo').checked
     };

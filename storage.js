@@ -38,6 +38,12 @@ const Storage = (() => {
     return d.toISOString().slice(0, 10);
   }
 
+  function localDateFromTs(ts) {
+    if (!ts) return '';
+    const d = new Date(Number(ts) - new Date().getTimezoneOffset() * 60000);
+    return Number.isFinite(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+  }
+
   function localTimeLabel() {
     const d = new Date();
     const hh = String(d.getHours()).padStart(2, '0');
@@ -350,11 +356,74 @@ const Storage = (() => {
     return snap.meetings.length;
   }
 
+  // 安全鎖：嚴格驗證會議是否已完整歸檔至 Google Drive（完全不刪未歸檔、未同步、有衝突或尚在草稿中的會議）
+  function isSafelyArchived(meeting, receipt, segs = [], opts = {}) {
+    if (!meeting || !receipt || !receipt.dest || !receipt.snapshot) return false;
+    if (!meeting.rev || receipt.rev !== meeting.rev) return false;
+
+    const assets = Array.isArray(meeting.assets) ? meeting.assets : [];
+    const hasOutput = assets.some(a => a && a.output);
+    const hasDoc = Object.values(meeting.docs || {}).some(v => String(v || '').trim());
+    if (!hasOutput && !hasDoc) return false;
+
+    const activeSegs = (segs || []).filter(s => s && !s.deleted);
+    if (activeSegs.some(s => s.syncState === 'conflict')) return false;
+    const remoteSegs = receipt.remoteSegs || {};
+    for (const s of activeSegs) {
+      if (!remoteSegs[s.id]) return false;
+    }
+
+    const remoteAssets = receipt.remote || {};
+    const requireMedia = opts.backupMedia !== false;
+    for (const a of assets) {
+      if (!a || !a.id) continue;
+      const isMedia = !a.output && /^(audio|video)\//.test(a.type || '');
+      if (isMedia && !requireMedia) continue;
+      if (!remoteAssets[a.id]) return false;
+    }
+    return true;
+  }
+
+  // 判斷啟動時是否應自動從本機清理該場已雲端歸檔會議（絕不動 Google Drive 雲端檔案）
+  function shouldAutoPurge(meeting, receipt, segs = [], policy = 'on_restart', opts = {}, todayStr = localToday()) {
+    if (policy === 'manual') return false;
+    if (!isSafelyArchived(meeting, receipt, segs, opts)) return false;
+    if (policy === 'on_restart') return true;
+    if (policy === 'next_day') {
+      const syncedDay = localDateFromTs(receipt.syncedAt || meeting.updated);
+      return !!syncedDay && syncedDay < todayStr;
+    }
+    return false;
+  }
+
+  // 徹底清空單場會議之本機儲存（含會議主檔、所有分段、所有錄音與匯出檔案、草稿與收據），不影響 Google Drive 雲端
+  async function deleteMeetingLocal(meetingId) {
+    const meeting = await get('meetings', meetingId);
+    const segs = await getSegments(meetingId, true);
+    const assets = Array.isArray(meeting?.assets) ? meeting.assets : [];
+    const freedBytes = assets.reduce((sum, a) => sum + (Number(a?.size) || 0), 0);
+
+    await runTx(['meetings', 'segments', 'files', 'drafts', 'receipts'], 'readwrite', tr => {
+      tr.objectStore('meetings').delete(meetingId);
+      tr.objectStore('drafts').delete(meetingId);
+      tr.objectStore('receipts').delete(meetingId);
+      const segStore = tr.objectStore('segments');
+      for (const s of segs) segStore.delete(s.id);
+      const fileStore = tr.objectStore('files');
+      for (const a of assets) {
+        if (a?.id) fileStore.delete(a.id);
+      }
+    });
+
+    return { deleted: true, freedBytes, segCount: segs.length, assetCount: assets.length };
+  }
+
   return {
-    open, uid, textHash, localTz, localToday, localTimeLabel, createMeeting,
+    open, uid, textHash, localTz, localToday, localDateFromTs, localTimeLabel, createMeeting,
     get, getAll, getAllKeys, put, del, runTx,
     getSegments, commitSegmentAtomic, updateSegmentAtomic, reorderSegmentsAtomic,
     saveDraft, getDraft, saveMeeting,
+    isSafelyArchived, shouldAutoPurge, deleteMeetingLocal,
     migrateV1IfNeeded, restoreLatestV1Backup,
     get rawDb() { return db; }
   };

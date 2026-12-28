@@ -1,5 +1,5 @@
 'use strict';
-const cacheName = 'yl4-' + self.registration.scope + '-v4-2';
+const cacheName = 'yl4-' + self.registration.scope + '-v4-3';
 const paths = [
   './', 'index.html', 'app.css', 'icons.js', 'storage.js',
   'prompt.js', 'audio-splitter.js', 'gemini.js', 'documents.js', 'drive.js', 'app.js',
